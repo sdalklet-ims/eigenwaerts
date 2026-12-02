@@ -1057,3 +1057,35 @@
     touch-action: pan-x;
   }
 }
+
+/* ------------------------------------------------- Leiste: Lernpakete für Klassenarbeiten */
+.unplanned__examkind {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.unplanned__when {
+  margin: 0;
+  font-size: 15px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.unplanned__group--exam {
+  border-style: dashed;
+  border-left-style: solid;
+}
+
+@media (orientation: portrait) {
+  /* Kopfzeilen untereinander, Lernpakete darunter waagerecht: die Gruppe wird nicht breiter als nötig */
+  .unplanned__group--exam {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+  .unplanned__group--exam .unplanned__subject {
+    flex: 0 0 auto;
+  }
+}

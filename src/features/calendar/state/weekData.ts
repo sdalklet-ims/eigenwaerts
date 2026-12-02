@@ -9,6 +9,7 @@
 import type {
   AssignmentPackage,
   CalendarEvent,
+  ExamLearningPackage,
   CollisionClass,
   EventKind,
   HortContainer,
@@ -25,6 +26,7 @@ import {
   weekDates,
   type Clock,
   type HortAssignmentInfo,
+  type Placeable,
   type PlacementItem,
 } from '../logic';
 import type { GridBlock, GridBlockStatus, GridDayIndex } from '../components/types';
@@ -39,9 +41,14 @@ export interface WeekData {
   events: CalendarEvent[];
   /** Gespeicherte Horte Montag bis Sonntag. */
   horts: HortContainer[];
+  /**
+   * Phase 5: Startfelder der Klassenarbeiten mit Uhrzeit (Zeitmarken) Montag bis Sonntag.
+   * Keine Kalendereintraege: sie werden nur fuer die Pruefung (canPlace) gebraucht.
+   */
+  marks?: Placeable[];
 }
 
-export type StoreKind = 'calendarEvents' | 'hortContainers' | 'recurringEvents' | 'assignmentPackages';
+export type StoreKind = 'calendarEvents' | 'hortContainers' | 'recurringEvents' | 'assignmentPackages' | 'examLearningPackages';
 
 export type Change =
   | { store: 'calendarEvents'; id: Id; before: CalendarEvent | null; after: CalendarEvent | null }
@@ -52,7 +59,9 @@ export type Change =
    * Schere) liegen im selben Verlauf. Gespeichert wird feldweise (siehe persistChanges),
    * damit z. B. ein spaeter gesetzter Status beim Rueckgaengig nicht verloren geht.
    */
-  | { store: 'assignmentPackages'; id: Id; before: AssignmentPackage | null; after: AssignmentPackage | null };
+  | { store: 'assignmentPackages'; id: Id; before: AssignmentPackage | null; after: AssignmentPackage | null }
+  /** Lernpakete fuer Klassenarbeiten (Phase 5): gleiches feldweises Schreiben wie assignmentPackages. */
+  | { store: 'examLearningPackages'; id: Id; before: ExamLearningPackage | null; after: ExamLearningPackage | null };
 
 /** Ein rueckgaengig machbarer Planungsschritt. */
 export interface PlanStep {
@@ -64,7 +73,7 @@ export interface PlanStep {
 export type Direction = 'forward' | 'backward';
 
 export function emptyWeekData(monday: IsoDate): WeekData {
-  return { monday, series: [], events: [], horts: [] };
+  return { monday, series: [], events: [], horts: [], marks: [] };
 }
 
 function weekRange(monday: IsoDate): { from: IsoDate; to: IsoDate } {
@@ -93,6 +102,7 @@ export function applyChanges(data: WeekData, changes: readonly Change[], directi
         horts = upsert(horts, c.id, direction === 'forward' ? c.after : c.before);
         break;
       case 'assignmentPackages':
+      case 'examLearningPackages':
         break; // nicht Teil der Wochendaten des Kalenders
     }
   }
@@ -103,6 +113,7 @@ export function applyChanges(data: WeekData, changes: readonly Change[], directi
     series,
     events: events.filter((e) => inWeek(e.date)),
     horts: horts.filter((h) => inWeek(h.date)),
+    marks: data.marks ?? [],
   };
 }
 
@@ -137,6 +148,8 @@ export interface WeekView {
   entries: Map<Id, ViewEntry>;
   /** Lage von Aufgaben/flexiblen Eintraegen zu den Horten. */
   hortInfo: Record<Id, HortAssignmentInfo>;
+  /** Zeitmarken der Klassenarbeiten (nur Startfeld, kein Eintrag; siehe exams/logic/calendar). */
+  marks: Placeable[];
 }
 
 /** Serien expandieren, Hort-Vorkommen als Horte fuehren, Hort-Zuordnung ableiten. */
@@ -170,7 +183,7 @@ export function buildWeekView(data: WeekData): WeekView {
     }
   }
   const { info } = assignHortContainers(events, horts);
-  return { monday: data.monday, dates: weekDates(data.monday), events, horts, entries, hortInfo: info };
+  return { monday: data.monday, dates: weekDates(data.monday), events, horts, entries, hortInfo: info, marks: data.marks ?? [] };
 }
 
 function eventEntry(e: CalendarEvent, series: RecurringEvent | null, occurrenceDate: IsoDate | null): ViewEntry {
@@ -207,9 +220,17 @@ function hortEntry(h: HortContainer, series: RecurringEvent | null, occurrenceDa
   };
 }
 
-/** Alles, was canPlace als bestehend kennen muss. */
+/** Alles, was canPlace als bestehend kennen muss (ohne Zeitmarken der Klassenarbeiten). */
 export function placementItems(view: WeekView): PlacementItem[] {
   return [...view.events, ...view.horts];
+}
+
+/**
+ * Fuer Pakete (Hausaufgaben- und Lernpakete): Kalender plus Zeitmarken der Klassenarbeiten,
+ * damit kein Paket den Beginn einer Arbeit ueberdeckt.
+ */
+export function packagePlacementItems(view: Pick<WeekView, 'events' | 'horts' | 'marks'>): PlacementItem[] {
+  return [...view.events, ...view.horts, ...(view.marks ?? [])];
 }
 
 /** Index 0 … 4 (Montag … Freitag) oder null fuer Wochenende/andere Woche. */

@@ -19,6 +19,8 @@ export interface ExamCardProps {
   onReflect?: () => void;
   /** Der Rückblick-Einstieg erscheint nur, wenn dies true ist. */
   reflectionAvailable?: boolean;
+  /** Beschriftung des Rückblick-Knopfs (z. B. „Rückblick ansehen“, wenn schon zurückgeschaut wurde). */
+  reflectionLabel?: string;
 }
 
 /** Klassenarbeit: Fachfarbe im Kopf, sachliche Angaben, Lernpakete. Keine Noten, kein Druck. */
@@ -30,6 +32,7 @@ export function ExamCard({
   onEdit,
   onReflect,
   reflectionAvailable = false,
+  reflectionLabel = 'Rückblick auf die Arbeit',
 }: ExamCardProps) {
   const titleId = useId();
   const topicsId = useId();
@@ -80,7 +83,7 @@ export function ExamCard({
               <p className="exam__hint">Themen sind noch nicht bekannt.</p>
               {onAddPackage ? (
                 <div className="exam__actions">
-                  <button type="button" className="onb-btn onb-btn--secondary" onClick={onAddPackage}>
+                  <button type="button" className="onb-btn onb-btn--secondary" data-action="add-package" onClick={onAddPackage}>
                     Was möchtest du üben?
                   </button>
                 </div>
@@ -104,7 +107,7 @@ export function ExamCard({
           )}
           {exam.topicsKnown && onAddPackage ? (
             <div className="exam__actions">
-              <button type="button" className="onb-btn onb-btn--secondary" onClick={onAddPackage}>
+              <button type="button" className="onb-btn onb-btn--secondary" data-action="add-package" onClick={onAddPackage}>
                 Lernpaket anlegen
               </button>
             </div>
@@ -115,13 +118,13 @@ export function ExamCard({
         {onEdit || (reflectionAvailable && onReflect) ? (
           <div className="exam__actions">
             {onEdit ? (
-              <button type="button" className="onb-btn onb-btn--quiet" onClick={onEdit}>
+              <button type="button" className="onb-btn onb-btn--quiet" data-action="edit-exam" onClick={onEdit}>
                 Angaben ergänzen
               </button>
             ) : null}
             {reflectionAvailable && onReflect ? (
-              <button type="button" className="onb-btn onb-btn--quiet" onClick={onReflect}>
-                Rückblick auf die Arbeit
+              <button type="button" className="onb-btn onb-btn--quiet" data-action="reflect" onClick={onReflect}>
+                {reflectionLabel}
               </button>
             ) : null}
           </div>

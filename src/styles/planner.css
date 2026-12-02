@@ -281,6 +281,8 @@
   font-weight: var(--font-weight-semibold);
   box-shadow: var(--shadow-soft);
   animation: toast-in var(--duration-fast) var(--ease-standard);
+  /* Berührungen gehen durch den Hinweis hindurch (z. B. auf die Leiste darunter); nur "Schließen" fängt sie ab. */
+  pointer-events: none;
 }
 
 .toast > span {
@@ -288,6 +290,7 @@
 }
 
 .toast__close {
+  pointer-events: auto;
   flex: 0 0 auto;
   border: 0;
   border-radius: var(--radius-sm);
