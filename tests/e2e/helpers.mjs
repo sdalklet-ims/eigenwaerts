@@ -21,8 +21,12 @@ const T = '2026-11-01T10:00:00.000Z';
  * Neue Seite mit Touch. `data`: Antworten fuer data/** (Pfad nach data/ → JSON oder
  * Funktion(route)); ohne Angabe ist data/ „offline“, damit die stille Update-Pruefung beim
  * Start nichts importiert (die Kalendertests bleiben unabhaengig von public/data).
+ * `onboarding`: 'done' (Standard) legt ein abgeschlossenes Fantasie-Profil direkt in IndexedDB
+ * an und laedt neu – wie bei jemandem, der die Kennenlernreise schon hinter sich hat;
+ * 'show' laesst die Kennenlernreise stehen (Tests der Kennenlernreise selbst).
+ * `clock`: 'fixed' (Standard, Uhr steht) oder 'running' (Uhr laeuft ab TODAY weiter).
  */
-export async function newTouchPage(browser, baseUrl, viewport, { data = null } = {}) {
+export async function newTouchPage(browser, baseUrl, viewport, { data = null, onboarding = 'done', clock = 'fixed', acceptDownloads = false } = {}) {
   const context = await browser.newContext({
     viewport,
     hasTouch: true,
@@ -31,14 +35,39 @@ export async function newTouchPage(browser, baseUrl, viewport, { data = null } =
     locale: 'de-DE',
     timezoneId: 'Europe/Berlin',
     serviceWorkers: 'block',
+    acceptDownloads,
   });
-  await context.clock.setFixedTime(TODAY);
+  if (clock === 'running') await context.clock.install({ time: TODAY });
+  else await context.clock.setFixedTime(TODAY);
   await routeData(context, data);
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
   await page.goto(baseUrl);
-  await page.waitForSelector('.planner__grid[data-status="ready"]');
+  await page.waitForSelector('.planner__grid[data-status="ready"], [data-onboarding]');
+  if (onboarding === 'done' && (await page.locator('[data-onboarding]').count()) > 0) {
+    await completeOnboardingBySeed(page);
+  }
   return { context, page, cdp };
+}
+
+/** Fantasie-Profil mit abgeschlossener Kennenlernreise (kein Name, nichts Persoenliches). */
+export const DONE_PROFILE = {
+  id: 'profil',
+  schemaVersion: 1,
+  createdAt: '2026-11-01T10:00:00.000Z',
+  updatedAt: '2026-11-01T10:00:00.000Z',
+  firstName: '',
+  grade: null,
+  avatar: null,
+  interests: [],
+  onboardingCompletedAt: '2026-11-01T10:00:00.000Z',
+  age: null,
+  avatarImage: null,
+};
+
+/** Schreibt das Profil per IndexedDB und laedt neu, bis der Kalender bereit ist. */
+export async function completeOnboardingBySeed(page, profile = DONE_PROFILE) {
+  await seed(page, { profile: [profile] });
 }
 
 const series = (id, title, kind, collisionClass, weekdays, startTime, endTime) => ({
@@ -93,7 +122,7 @@ export const WEEK_SEED = {
 };
 
 /** Schreibt Daten direkt in IndexedDB (Datenbank wurde von der App angelegt) und laedt neu. */
-export async function seed(page, data) {
+export async function seed(page, data, { waitFor = '.planner__grid[data-status="ready"]' } = {}) {
   await page.evaluate(async (d) => {
     const db = await new Promise((resolve, reject) => {
       const req = indexedDB.open('eigenwaerts');
@@ -110,7 +139,7 @@ export async function seed(page, data) {
     db.close();
   }, data);
   await page.reload();
-  await page.waitForSelector('.planner__grid[data-status="ready"]');
+  await page.waitForSelector(waitFor);
 }
 
 export async function readStore(page, store, id) {

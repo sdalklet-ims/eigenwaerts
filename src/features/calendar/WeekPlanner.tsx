@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import '../../styles/calendar.css';
 import '../../styles/planner.css';
 import type { CalendarEvent, Id, IsoDate, PackageStatus } from '../../types';
+import { Greeting } from '../profile/ui/Greeting';
 import { useDatabase } from '../../hooks/DatabaseProvider';
 import { isoWeekIdOf } from '../../utils/dates';
 import { ProgressLine } from '../homework/components/StatusNotices';
@@ -567,6 +568,7 @@ export function WeekPlanner() {
       </h1>
       <div className="planner__top">
         <WeekHeader
+          lead={<Greeting kontext="woche" />}
           weekStartIso={state.monday}
           onPrevWeek={() => {
             setSelectedId(null);
@@ -683,6 +685,7 @@ export function WeekPlanner() {
           initialDate={sheet.date}
           initialStart={sheet.minute}
           message={sheet.message}
+          learnMinutes={state.learnMinutes}
           onSubmit={(draft, fallback) => void onCreate(draft, fallback)}
           onClose={() => setSheet(null)}
         />

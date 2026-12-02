@@ -7,7 +7,7 @@ import type { Id, IsoDate } from '../../../types';
 import type { EigenwaertsDatabase } from '../../../storage';
 import { DEFAULT_DAY_BOUNDS, UndoStack, mondayOf, type Clock, type DayBounds, type IdFactory } from '../logic';
 import { addDaysIso } from '../components/format';
-import { StepConflictError, diffPackageSnapshots, loadDayBounds, loadWeekData, persistChanges, readPackageSnapshot } from './persistence';
+import { DEFAULT_LEARN_MINUTES, StepConflictError, diffPackageSnapshots, loadCalendarSettings, loadWeekData, persistChanges, readPackageSnapshot } from './persistence';
 import {
   planCreate,
   planRemove,
@@ -31,6 +31,8 @@ export interface CalendarState {
   monday: IsoDate;
   todayMonday: IsoDate;
   bounds: DayBounds;
+  /** Vorgabe fuer neue Lernzeiten in Minuten (Einstellung „Standard-Paketlänge“). */
+  learnMinutes: number;
   data: WeekData;
   view: WeekView;
   canUndo: boolean;
@@ -85,6 +87,7 @@ export class CalendarController {
       monday,
       todayMonday: monday,
       bounds: DEFAULT_DAY_BOUNDS,
+      learnMinutes: DEFAULT_LEARN_MINUTES,
       data,
       view: buildWeekView(data),
       canUndo: false,
@@ -129,11 +132,21 @@ export class CalendarController {
     this.started = true;
     return this.enqueue(async () => {
       try {
-        const bounds = await loadDayBounds(this.db);
-        this.set({ bounds });
+        this.set(await loadCalendarSettings(this.db));
         await this.reload();
       } catch {
         this.set({ status: 'error' });
+      }
+    });
+  }
+
+  /** Einstellungen (Tageszeiten, Lernzeit-Vorgabe) neu lesen, z. B. nach einer Aenderung unter „Ich“. */
+  reloadSettings(): Promise<void> {
+    return this.enqueue(async () => {
+      try {
+        this.set(await loadCalendarSettings(this.db));
+      } catch {
+        // alte Werte bleiben
       }
     });
   }

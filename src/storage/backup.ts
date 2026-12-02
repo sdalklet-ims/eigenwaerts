@@ -1,8 +1,16 @@
 // Vollstaendige Datensicherung der lokalen Datenbank als JSON (Export/Import).
-// Enthaelt nur DB-Inhalte, nie Fotos oder andere Binaerdaten.
+// Enthaelt nur DB-Inhalte, nie Fotos oder andere Binaerdaten – einzige Ausnahme ist das
+// eigene Profilbild des Kindes (UserProfile.avatarImage, Whitelist, groessenbegrenzt),
+// weil die Sicherung eine lokale Datei der Familie ist und nie ins Repo gelangt.
 
 import type { ValidateFunction } from 'ajv';
-import { SCHEMA_VERSIONS, type IsoDateTime } from '../types';
+import {
+  AVATAR_IMAGE_MAX_LENGTH,
+  AVATAR_IMAGE_TYPES,
+  SCHEMA_VERSIONS,
+  USER_PROFILE_ID,
+  type IsoDateTime,
+} from '../types';
 import { getAjv, parseJson, translateAjvErrors, type ValidationIssue } from '../utils/validation';
 import type { EigenwaertsDatabase } from './db';
 import { latestVersion } from './migrations';
@@ -87,6 +95,28 @@ function isBinary(value: unknown): boolean {
   );
 }
 
+const AVATAR_IMAGE_RE = /^data:([a-z]+\/[a-z0-9.+-]+);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+/** Erlaubtes Profilbild: Data-URL (jpeg/png/webp, base64) mit hoechstens AVATAR_IMAGE_MAX_LENGTH Zeichen. */
+export function isAllowedAvatarImage(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > AVATAR_IMAGE_MAX_LENGTH) return false;
+  const m = AVATAR_IMAGE_RE.exec(value);
+  return m !== null && (AVATAR_IMAGE_TYPES as readonly string[]).includes(m[1] ?? '');
+}
+
+/**
+ * Whitelist: das einzige Bild, das in die Sicherung darf (und wieder hinein), ist
+ * profile[USER_PROFILE_ID].avatarImage – und nur, wenn es die Grenzen einhaelt.
+ */
+function sanitizeRecord(store: StoreName, record: unknown): Record<string, unknown> {
+  const clean = sanitize(record) as Record<string, unknown>;
+  if (store === 'profile' && record !== null && typeof record === 'object') {
+    const original = record as Record<string, unknown>;
+    if (original.id === USER_PROFILE_ID && isAllowedAvatarImage(original.avatarImage)) clean.avatarImage = original.avatarImage;
+  }
+  return clean;
+}
+
 /** Tiefe JSON-Kopie ohne Binaerdaten (Fotos o.ae. gelangen nie in die Sicherung). */
 function sanitize(value: unknown): unknown {
   if (Array.isArray(value)) return value.filter((v) => !isBinary(v)).map(sanitize);
@@ -104,7 +134,7 @@ function sanitize(value: unknown): unknown {
 export async function exportAll(db: EigenwaertsDatabase, now: IsoDateTime = new Date().toISOString()): Promise<BackupFile> {
   const tx = db.transaction(STORE_NAMES, 'readonly');
   const entries = await Promise.all(
-    STORE_NAMES.map(async (name) => [name, (await tx.objectStore(name).getAll()).map(sanitize)] as const),
+    STORE_NAMES.map(async (name) => [name, (await tx.objectStore(name).getAll()).map((r) => sanitizeRecord(name, r))] as const),
   );
   await tx.done;
   return {
@@ -196,7 +226,8 @@ export async function importAll(db: EigenwaertsDatabase, input: unknown): Promis
       const records = backup.stores[name] ?? [];
       counts[name] = records.length;
       const store = tx.objectStore(name);
-      for (const record of records) puts.push(store.put(record as never));
+      // Auch beim Zurueckholen: Bilder ausser dem erlaubten Profilbild werden entfernt.
+      for (const record of records) puts.push(store.put(sanitizeRecord(name, record) as never));
     }
     await Promise.all(puts);
     await done;

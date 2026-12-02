@@ -14,24 +14,27 @@ export interface CreateSheetProps {
   initialDate: IsoDate;
   initialStart: number;
   message: string | null;
+  /** Dauer einer neuen Lernzeit (Einstellung „Standard-Paketlänge“), Standard 30. */
+  learnMinutes?: number;
   onSubmit: (draft: CreateDraft, fallbackTitle: string) => void;
   onClose: () => void;
 }
 
 const DEFAULT_KIND = KIND_OPTIONS.find((k) => k.key === 'lernen') ?? KIND_OPTIONS[0]!;
 
-export function CreateSheet({ dates, bounds, initialDate, initialStart, message, onSubmit, onClose }: CreateSheetProps) {
+export function CreateSheet({ dates, bounds, initialDate, initialStart, message, learnMinutes, onSubmit, onClose }: CreateSheetProps) {
+  const minutesFor = (o: KindOption) => (o.key === 'lernen' && learnMinutes ? learnMinutes : o.defaultMinutes);
   const latestStart = bounds.endMinutes - GRID_STEP_MINUTES;
   const [option, setOption] = useState<KindOption>(DEFAULT_KIND);
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(initialDate);
   const [start, setStart] = useState(Math.min(Math.max(initialStart, bounds.startMinutes), latestStart));
-  const [end, setEnd] = useState(Math.min(bounds.endMinutes, start + DEFAULT_KIND.defaultMinutes));
+  const [end, setEnd] = useState(Math.min(bounds.endMinutes, start + minutesFor(DEFAULT_KIND)));
   const [repeat, setRepeat] = useState(false);
 
   const chooseKind = (o: KindOption) => {
     setOption(o);
-    setEnd(Math.min(bounds.endMinutes, start + o.defaultMinutes));
+    setEnd(Math.min(bounds.endMinutes, start + minutesFor(o)));
   };
   const changeStart = (m: number) => {
     const duration = end - start;

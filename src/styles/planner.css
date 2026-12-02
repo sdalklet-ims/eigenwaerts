@@ -418,7 +418,8 @@
 
 .sheet__actions {
   position: sticky;
-  bottom: 0;
+  /* klebt bis an die Unterkante (auch über das Innenpolster), damit kein Inhalt darunter durchscheint */
+  bottom: calc(-1 * (var(--space-5) + env(safe-area-inset-bottom)));
   margin: 0 calc(-1 * var(--space-5)) calc(-1 * (var(--space-5) + env(safe-area-inset-bottom)));
   padding: var(--space-3) var(--space-5) calc(var(--space-4) + env(safe-area-inset-bottom));
   border-top: var(--line-width) solid var(--color-line);
@@ -540,7 +541,7 @@
 .kindpick__btn[aria-pressed='true'],
 .toggle2__btn[aria-pressed='true'] {
   border: 3px solid var(--color-ink);
-  background: var(--color-sage);
+  background: var(--accent);
 }
 
 .daypick__btn[aria-pressed='true'] .daypick__day::after,

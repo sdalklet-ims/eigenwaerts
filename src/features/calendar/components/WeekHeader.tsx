@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import '../../../styles/calendar.css';
 import { addDaysIso, formatDayMonth, isoWeekNumber } from './format';
 
@@ -15,11 +16,14 @@ export interface WeekHeaderProps {
   onPrevWeek: () => void;
   onThisWeek: () => void;
   onNextWeek: () => void;
+  /** Optional ueber dem Titel, z. B. die Begruessung mit Avatar. */
+  lead?: ReactNode;
 }
 
-export function WeekHeader({ weekStartIso, onPrevWeek, onThisWeek, onNextWeek }: WeekHeaderProps) {
+export function WeekHeader({ weekStartIso, onPrevWeek, onThisWeek, onNextWeek, lead }: WeekHeaderProps) {
   return (
     <header className="cal-week-header">
+      {lead}
       <h2 className="cal-week-header__title" aria-live="polite">
         {formatWeekTitle(weekStartIso)}
       </h2>
