@@ -12,11 +12,24 @@ export interface UserProfile extends BaseRecord {
   firstName: string;
   /** Klassenstufe, null = nicht angegeben. */
   grade: number | null;
-  /** Name eines mitgelieferten Avatars (keine Fotos). */
+  /** Name eines mitgelieferten Avatars (z.B. "fuchs"). */
   avatar: string | null;
   interests: string[];
   onboardingCompletedAt: IsoDateTime | null;
+  /** Alter in Jahren (Phase 4, optional/additiv: fehlt bei aelteren Daten = nicht angegeben). */
+  age?: number | null;
+  /**
+   * Eigenes Profilbild als verkleinerte Data-URL (image/jpeg|png|webp, hoechstens
+   * AVATAR_IMAGE_MAX_LENGTH Zeichen). Nur lokal; das einzige Bild, das die lokale
+   * Datensicherung mitnimmt (siehe docs/entscheidungen.md, Phase 4). Optional/additiv.
+   */
+  avatarImage?: string | null;
 }
+
+/** Erlaubte Bildformate des eigenen Profilbilds. */
+export const AVATAR_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+/** Hoechstlaenge der Profilbild-Data-URL in Zeichen (~150 KB). */
+export const AVATAR_IMAGE_MAX_LENGTH = 150_000;
 
 export type SelfAssessmentDimension =
   | 'anfangen'
@@ -24,7 +37,24 @@ export type SelfAssessmentDimension =
   | 'zeit-einschaetzen'
   | 'ordnung'
   | 'hilfe-holen'
-  | 'pausen';
+  | 'pausen'
+  // Phase 4 (additiv): Fragen aus dem Onboarding „Wie ich lerne“
+  | 'hausaufgaben-gern'
+  | 'alleine-arbeiten'
+  | 'einteilen';
+
+/** Alle Dimensionen in fester Reihenfolge (zur Validierung gespeicherter/importierter Daten). */
+export const SELF_ASSESSMENT_DIMENSIONS: readonly SelfAssessmentDimension[] = [
+  'anfangen',
+  'dranbleiben',
+  'zeit-einschaetzen',
+  'ordnung',
+  'hilfe-holen',
+  'pausen',
+  'hausaufgaben-gern',
+  'alleine-arbeiten',
+  'einteilen',
+];
 
 export interface SelfAssessment {
   dimension: SelfAssessmentDimension;
@@ -83,4 +113,51 @@ export interface AppSettings extends BaseRecord {
   reducedMotion: boolean;
   lastIndexCheckAt: IsoDateTime | null;
   lastBackupAt: IsoDateTime | null;
+  /**
+   * Lieblingsfarbe als Token-Name einer Pastellfarbe (z.B. "--color-sage"), wird fuer
+   * --accent genutzt. Optional/additiv: fehlt/null = Standard (Salbeigruen).
+   */
+  accentColor?: string | null;
+  /** Zwischenstand des Onboardings (optional/additiv), null/fehlt = kein Entwurf. */
+  onboardingDraft?: OnboardingDraft | null;
+}
+
+/** Schritte des Onboardings in fester Reihenfolge. */
+export type OnboardingStepId = 'kennenlernen' | 'interessen' | 'faecher' | 'lernen' | 'gestaltung';
+
+/** Ein im Onboarding gewaehltes Fach (Vorschlag, eigenes oder schon vorhandenes). */
+export interface OnboardingSubjectChoice {
+  /** Stabiler Schluessel im Entwurf, z.B. "mathe" oder "eigen:schach". */
+  key: string;
+  /** Anzeigename, z.B. "Mathe". */
+  name: string;
+  /** Schreibweisen im Wochenplan, die zu diesem Fach gehoeren (z.B. "Mathematik"). */
+  importNames: string[];
+  shortName: string | null;
+  /** Selbst ergaenzt (kein Vorschlag). */
+  custom: boolean;
+  /** Smiley-Antwort als Rating (1 / 3 / 5), null = nicht beantwortet. */
+  rating: Rating | null;
+  /** Gewaehlte Fachfarbe (Token-Name), null = automatisch. */
+  color: string | null;
+}
+
+/** Zwischenstand des Onboardings – wird nach jeder Aenderung lokal gespeichert. */
+export interface OnboardingDraft {
+  version: 1;
+  stepId: OnboardingStepId;
+  /** Alle Schritte durchlaufen, Abschluss steht aus. */
+  readyToComplete: boolean;
+  skippedSteps: OnboardingStepId[];
+  firstName: string;
+  age: number | null;
+  grade: number | null;
+  interests: string[];
+  subjects: OnboardingSubjectChoice[];
+  /** Nur beantwortete Lernfragen. */
+  learning: SelfAssessment[];
+  accentColor: string | null;
+  avatar: string | null;
+  avatarImage: string | null;
+  updatedAt: IsoDateTime | null;
 }
