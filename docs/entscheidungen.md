@@ -95,6 +95,15 @@ nie bereits eingeplante/erledigte Pakete; stattdessen entsteht eine Konfliktlist
 - **Nur im Chromium-Emulator geprüft (nicht auf echtem iPad-Safari):** Long-Press-Ziehen aus der Leiste (auch waagerecht wischbare Leiste im Hochformat: `touch-action: pan-x` gegen Long-Press), Rand-Scrollen beim Hineinziehen, gestapelte `<dialog>` (Rückfrage über dem Paket-Sheet), Dateiauswahl über verstecktes `<input type="file">` (auf dem iPad öffnet sich die Dateien-App), `<input type="date">` (im Emulator englisches Format), Optik von SVG-Symbolen und Animationen. Echte Netzabbrüche wurden nur simuliert (`route.abort`), nicht der Service Worker im Offline-Betrieb.
 - **Bekannte Grenzen:** Der Verlauf liest für jeden Paket-Schritt alle Pakete und Einträge (bei sehr vielen Wochen spürbar, bisher klein). Die Leiste zeigt nur die angezeigte Woche. Ein Klick innerhalb von 600 ms nach einer Geste wird (wie bisher im Kalender) bewusst verschluckt.
 
+## Phase 4: Onboarding und Profil (Stufe 1, Logik)
+- **Smileys:** 😕=1, 😐=3, 😊=5 (gespeicherte 2 → 😕, 4 → 😊). Neue Dimensionen `hausaufgaben-gern`, `alleine-arbeiten`, `einteilen` additiv; alte bleiben gültig. „Hilfe holen“ wird nie negativ formuliert.
+- **Antworten steuern nichts:** keine Klassifizierung, keine Anpassung von Plan oder Schwierigkeit (Test prüft das). Sie werden nur mit Datum als Lernprofil-Snapshot gespeichert (`lernprofil:onboarding`).
+- **Entwurf** liegt in `AppSettings.onboardingDraft` (keine Migration, DB-Version bleibt 1); Abbruch und Neuladen verlieren nichts. Abschluss ist idempotent; Überspringen ist überall möglich, auch ohne Namen.
+- **Fächer:** Zuordnung über alle Schreibweisen (`importNames`), z. B. „Mathe“ ↔ „Mathematik“, ohne Doppel-Fächer. Ein vorhandenes Fach behält seinen Namen. Fächer mit Aufgaben werden nicht gelöscht, nur archiviert.
+- **Profilbild:** optional (`UserProfile.avatarImage`, nur lokal, jpeg/png/webp, ≤150 000 Zeichen, Verkleinerung in der UI). Die lokale Sicherung nimmt NUR dieses Feld mit; alle anderen Bilder werden beim Export und Import entfernt. Die Sicherung ist eine lokale Datei der Familie und gelangt nie ins Repo.
+- **Einstellungen:** Tageszeiten im 15-Min-Raster, Start < Ende, mind. 4 h; Paketlänge 15–120 Min; Lieblingsfarbe nur aus den Pastell-Tokens.
+- **Avatare:** acht handgezeichnete SVG-Avatare als React-Komponenten (keine Bilddateien); `AVATARS[].file` in der Profil-Logik wird nicht verwendet.
+
 ## Offen / noch zu entscheiden
 - Drag-and-drop-Ansatz im Kalender (Phase 2): Bibliothek (z. B. dnd-kit) oder eigene
   Pointer-Events. Kriterium: zuverlässiges Touch-Verhalten auf iPad-Safari ohne
