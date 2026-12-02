@@ -54,6 +54,8 @@ export function TaskCard({
         </ul>
       ) : null}
 
+      {/* Aufteilen nur, wenn es mindestens eine Trennstelle gibt (zwei oder mehr Seiten). */}
+      {task.pages.length >= 2 ? (
       <div className="hw-task__actions">
         <button
           type="button"
@@ -65,8 +67,9 @@ export function TaskCard({
           ✂ Aufteilen
         </button>
       </div>
+      ) : null}
 
-      {splitOpen ? (
+      {splitOpen && task.pages.length >= 2 ? (
         <div id={stripId} className="hw-task__strip">
           <PageStrip
             pages={task.pages}

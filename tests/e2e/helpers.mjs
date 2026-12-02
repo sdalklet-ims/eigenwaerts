@@ -17,7 +17,12 @@ export const TODAY = new Date('2026-12-02T08:00:00+01:00');
 export const MONDAY = '2026-11-30';
 const T = '2026-11-01T10:00:00.000Z';
 
-export async function newTouchPage(browser, baseUrl, viewport) {
+/**
+ * Neue Seite mit Touch. `data`: Antworten fuer data/** (Pfad nach data/ → JSON oder
+ * Funktion(route)); ohne Angabe ist data/ „offline“, damit die stille Update-Pruefung beim
+ * Start nichts importiert (die Kalendertests bleiben unabhaengig von public/data).
+ */
+export async function newTouchPage(browser, baseUrl, viewport, { data = null } = {}) {
   const context = await browser.newContext({
     viewport,
     hasTouch: true,
@@ -28,6 +33,7 @@ export async function newTouchPage(browser, baseUrl, viewport) {
     serviceWorkers: 'block',
   });
   await context.clock.setFixedTime(TODAY);
+  await routeData(context, data);
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
   await page.goto(baseUrl);
@@ -174,4 +180,17 @@ export async function tap(cdp, p) {
 
 export function block(page, id) {
   return page.locator(`.cal-block[data-block-id="${id}"]`);
+}
+
+/** Netzwerk-Mocking fuer data/index.json und Wochen-JSONs (Fantasiedaten). */
+export async function routeData(context, data) {
+  await context.unroute('**/data/**').catch(() => undefined);
+  await context.route('**/data/**', async (route) => {
+    if (!data || data.offline) return route.abort('internetdisconnected');
+    const url = new URL(route.request().url());
+    const key = url.pathname.replace(/^.*\/data\//, '');
+    const body = data.files?.[key];
+    if (body === undefined) return route.fulfill({ status: 404, body: 'not found' });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: typeof body === 'string' ? body : JSON.stringify(body) });
+  });
 }

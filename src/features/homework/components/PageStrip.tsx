@@ -70,9 +70,12 @@ export function PageStrip({ pages, cutsAfter, onCut, onJoin, disabledAfter = {} 
     if (reason !== undefined && !reasons.includes(reason)) reasons.push(reason);
 
     const moving = motion !== null && motion.after === page ? motion.kind : null;
+    // Lücke im Plan (z. B. 2 → 5): sichtbar machen, damit niemand Seiten 3–4 sucht.
+    const jump = next !== page + 1;
     const classes = [
       'page-strip__zone',
       cut && 'page-strip__zone--cut',
+      jump && 'page-strip__zone--jump',
       locked && 'page-strip__zone--locked',
       moving === 'cut' && 'page-strip__zone--snip',
       moving === 'join' && 'page-strip__zone--stitch',
@@ -100,6 +103,11 @@ export function PageStrip({ pages, cutsAfter, onCut, onJoin, disabledAfter = {} 
           else onCut(page);
         }}
       >
+        {jump ? (
+          <span className="page-strip__jump" aria-hidden="true">
+            …
+          </span>
+        ) : null}
         <ScissorIcon size={32} />
         <span className="page-strip__caption" aria-hidden="true">
           {caption}

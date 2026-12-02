@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import '../../../styles/homework.css';
 import { TaskCard } from './TaskCard';
 import { subjectStyle } from './subjectColor';
@@ -20,6 +20,8 @@ export interface SubjectGroupProps {
   onCut: (taskId: string, afterPage: number) => void;
   onJoin: (taskId: string, afterPage: number) => void;
   onOpenPackage: (packageId: string) => void;
+  /** Optional unter dem Fachnamen, z. B. sachliche Fortschrittszeilen. */
+  summary?: ReactNode;
 }
 
 /** Fach mit Farbband, darunter getrennt „Pflicht“ und „Freiwillig“. */
@@ -35,6 +37,7 @@ export function SubjectGroup({
   onCut,
   onJoin,
   onOpenPackage,
+  summary,
 }: SubjectGroupProps) {
   const headingId = useId();
   const required = tasks.filter((task) => task.required);
@@ -76,6 +79,7 @@ export function SubjectGroup({
         {subjectSymbol ? <span aria-hidden="true">{subjectSymbol} </span> : null}
         {subject}
       </h2>
+      {summary ? <div className="hw-subject__summary">{summary}</div> : null}
       <div className="hw-subject__body">
         {renderSection('Pflicht', '!', required)}
         {renderSection('Freiwillig', '+', optional)}

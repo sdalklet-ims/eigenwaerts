@@ -118,10 +118,12 @@ export function CalendarBlock({ block, placement, dayName, nested = false, selec
           {!done && <StatusMark status={status} size={short ? 16 : 18} className="cal-block__mark" />}
           <span className="cal-block__title">{block.title}</span>
         </span>
-        <span className="cal-block__time" aria-hidden="true">
-          {`${start}–${end}`}
-          {!short && <span className="cal-block__state">{` · ${status}`}</span>}
-        </span>
+        <span className="cal-block__time" aria-hidden="true">{`${start}–${end}`}</span>
+        {!short && !compact && (
+          <span className="cal-block__state" aria-hidden="true">
+            {status}
+          </span>
+        )}
         {done && (
           <span className="cal-block__done" aria-hidden="true">
             <AnimatedCheck checked size={short ? 20 : 24} animate={block.animateDone === true} />

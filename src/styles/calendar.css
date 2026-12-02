@@ -383,3 +383,43 @@
 .cal-block--sonstiges {
   background: var(--color-blossom);
 }
+
+/* Paket-Blöcke (Phase 3): Fachfarbe über --block-color, Status als SVG + Text */
+.cal-block--package .cal-block__row {
+  align-items: center;
+}
+
+.cal-block__mark {
+  flex: 0 0 auto;
+}
+
+.cal-block__state {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--font-weight-bold);
+}
+
+.cal-block__done {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: flex;
+  border-radius: 50%;
+  background: var(--color-paper);
+}
+
+.cal-block--package.cal-block--done .cal-block__row {
+  padding-right: 26px;
+}
+
+
+.cal-block--short .cal-block__done {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.cal-block--short.cal-block--package .cal-block__time {
+  padding-right: 0;
+}

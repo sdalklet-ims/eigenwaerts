@@ -23,6 +23,8 @@ const AUTOSCROLL_EDGE_PX = 56;
 const AUTOSCROLL_STEP_PX = 10;
 const CLICK_SUPPRESS_MS = 600;
 const RETURN_MS = 220;
+/** Aus der Leiste ins Raster: Rand-Scrollen erst nach kurzem Verweilen (sonst scrollt schon das Hineinziehen). */
+const EXTERNAL_SCROLL_DELAY_MS = 350;
 
 export interface BlockOrigin {
   dayIndex: number;
@@ -75,6 +77,8 @@ interface Gesture {
   grabOffsetMin: number;
   preview: DragPreview | null;
   source: 'grid' | 'external';
+  /** external: seit wann der Finger ueber dem Raster ist (Rand-Scrollen erst nach kurzem Verweilen). */
+  enteredAt: number | null;
 }
 
 export interface GridGeometry {
@@ -141,11 +145,13 @@ export function useGridGestures(
         const scrollBox = scroller?.getBoundingClientRect();
         const overGrid = body && scrollBox && g.lastY >= scrollBox.top && g.lastY <= scrollBox.bottom;
         if (!body || !overGrid) {
+          g.enteredAt = null;
           if (g.preview?.outside) return;
           g.preview = { id: g.id, mode: 'move', dayIndex: -1, startMin: 0, endMin: 0, status: 'reject', message: null, phase: 'drag', source: 'external', outside: true };
           setPreview(g.preview);
           return;
         }
+        if (g.enteredAt === null) g.enteredAt = performance.now();
         dayIndex = body.dayIndex;
         range = moveTarget(origin, g.grabOffsetMin, minuteAt(g.lastY, body, pxPerHour, bounds), bounds);
         const prevExt = g.preview;
@@ -177,10 +183,17 @@ export function useGridGestures(
       const g = gestureRef.current;
       if (!g || !g.active || !scroller) return;
       const r = scroller.getBoundingClientRect();
-      let dy = 0;
       const outsideGrid = g.lastY > r.bottom || g.lastY < r.top || g.lastX < r.left || g.lastX > r.right;
-      if (g.source === 'external' && outsideGrid) dy = 0;
-      else if (g.lastY < r.top + AUTOSCROLL_EDGE_PX) dy = -AUTOSCROLL_STEP_PX;
+      if (g.source === 'external') {
+        if (outsideGrid) return;
+        if (g.enteredAt === null || performance.now() - g.enteredAt < EXTERNAL_SCROLL_DELAY_MS) {
+          // Gerade erst hineingezogen: noch nicht scrollen, aber weiter beobachten.
+          autoScroll.current = requestAnimationFrame(runAutoScroll);
+          return;
+        }
+      }
+      let dy = 0;
+      if (g.lastY < r.top + AUTOSCROLL_EDGE_PX) dy = -AUTOSCROLL_STEP_PX;
       else if (g.lastY > r.bottom - AUTOSCROLL_EDGE_PX) dy = AUTOSCROLL_STEP_PX;
       if (dy === 0) return;
       const before = scroller.scrollTop;
@@ -327,6 +340,7 @@ export function useGridGestures(
         grabOffsetMin,
         preview: null,
         source: 'grid',
+        enteredAt: null,
       };
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
@@ -360,6 +374,7 @@ export function useGridGestures(
         grabOffsetMin: 0,
         preview: null,
         source: 'external',
+        enteredAt: null,
       };
       const begin = () => {
         const g = gestureRef.current;

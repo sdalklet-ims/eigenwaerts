@@ -40,9 +40,14 @@ function Item({ item, onOpen, dragging }: { item: PackageItem; onOpen: (id: stri
           <span className="unplanned__pkg-label">{label}</span>
         </span>
         <span className="unplanned__pkg-task">{taskTitle(assignment)}</span>
-        <span className={`unplanned__pkg-time${minutes === null ? ' unplanned__pkg-time--todo' : ''}`}>
-          <span aria-hidden="true">⏱ </span>
-          {time}
+        <span className="unplanned__pkg-foot">
+          <span className={`unplanned__pkg-time${minutes === null ? ' unplanned__pkg-time--todo' : ''}`}>
+            <span aria-hidden="true">⏱ </span>
+            {time}
+          </span>
+          <span className="unplanned__pkg-kind" aria-hidden="true">
+            {pkg.required ? '! Pflicht' : '+ freiwillig'}
+          </span>
         </span>
       </button>
     </li>
@@ -59,7 +64,9 @@ export function UnscheduledPanel({ groups, count, open, onToggle, onOpen, draggi
         <span className="unplanned__count" aria-label={`${count} Pakete`}>
           {count}
         </span>
-        <span className="unplanned__chevron" aria-hidden="true" />
+        <svg className="unplanned__chevron" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+          <path d="M7 4 L13 10 L7 16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
       </button>
       {open && (
         <div className="unplanned__body" id={bodyId}>

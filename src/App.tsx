@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useUpdatePrompt } from './hooks/useUpdatePrompt';
 import { DatabaseProvider } from './hooks/DatabaseProvider';
 import { WeekPlanner } from './features/calendar/WeekPlanner';
+import { HomeworkScreen } from './features/homework/HomeworkScreen';
+import { StartupWeekCheck } from './features/homework/StartupWeekCheck';
 
 type Tab = 'woche' | 'aufgaben' | 'arbeiten' | 'heute' | 'ich';
 
@@ -28,10 +30,13 @@ export function App() {
           <button type="button" onClick={dismiss}>Später</button>
         </div>
       )}
-      <main className={`app__main${tab === 'woche' ? ' app__main--fill' : ''}`}>
+      <main className={`app__main${tab === 'woche' || tab === 'aufgaben' ? ' app__main--fill' : ''}`}>
         <DatabaseProvider>
+          <StartupWeekCheck />
           {tab === 'woche' ? (
             <WeekPlanner />
+          ) : tab === 'aufgaben' ? (
+            <HomeworkScreen />
           ) : (
             <>
               <h1 className="app__title">{current.icon} {current.label}</h1>

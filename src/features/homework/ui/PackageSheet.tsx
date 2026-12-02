@@ -116,8 +116,8 @@ export function PackageSheet({ info, event, bounds, todayIso, flow, intro, doneL
                 data-status={s.value}
                 onClick={() => setStatus(s.value)}
               >
-                {s.value === 'geschafft' ? (
-                  <AnimatedCheck checked={on} size={28} animate={animateCheck} />
+                {s.value === 'geschafft' && on ? (
+                  <AnimatedCheck checked size={28} animate={animateCheck} />
                 ) : (
                   <StatusMark status={s.value} size={24} />
                 )}
@@ -158,9 +158,17 @@ export function PackageSheet({ info, event, bounds, todayIso, flow, intro, doneL
           </>
         ) : (
           <>
-            <DayPicker dates={dates} value={draftDate} onChange={setDraftDate} />
-            <TimeStepper name="beginn" label="Beginn" minutes={draftStart} min={bounds.startMinutes} max={latest} onChange={setDraftStart} />
-            {minutes === null && <p className="pkg-sheet__note">{ESTIMATE_MESSAGES.needed}</p>}
+            {minutes === null ? (
+              <p className="pkg-sheet__note pkg-sheet__note--todo">
+                <span aria-hidden="true">⏱ </span>
+                {ESTIMATE_MESSAGES.needed}
+              </p>
+            ) : (
+              <>
+                <DayPicker dates={dates} value={draftDate} onChange={setDraftDate} />
+                <TimeStepper name="beginn" label="Beginn" minutes={draftStart} min={bounds.startMinutes} max={latest} onChange={setDraftStart} />
+              </>
+            )}
             <button
               type="button"
               className="btn btn--primary"
