@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "revision": 2,
+  "weekId": "2026-KW49",
+  "startDate": "2026-11-30",
+  "endDate": "2026-12-04",
+  "tasks": [
+    {
+      "id": "2026-KW49-MA-01",
+      "subject": "Mathematik",
+      "material": "Mathebuch",
+      "description": "Seiten 24 bis 26 bearbeiten",
+      "pages": [
+        24,
+        25,
+        26
+      ],
+      "exercises": [],
+      "required": true,
+      "dueDate": null
+    },
+    {
+      "id": "2026-KW49-MA-02",
+      "subject": "Mathematik",
+      "material": "Mathebuch",
+      "description": "Freiwillige Knobelaufgabe",
+      "pages": [
+        28
+      ],
+      "exercises": [],
+      "required": false,
+      "dueDate": null
+    },
+    {
+      "id": "2026-KW49-SU-01",
+      "subject": "Sachunterricht",
+      "material": "Arbeitsblatt",
+      "description": "Tabelle zum Wetter ausfüllen",
+      "pages": [],
+      "exercises": [
+        "1",
+        "2b"
+      ],
+      "required": true,
+      "dueDate": "2026-12-04"
+    }
+  ],
+  "exams": [
+    {
+      "id": "EX-2026-12-11-MA",
+      "subject": "Mathematik",
+      "date": "2026-12-11",
+      "time": null,
+      "title": "Mathearbeit",
+      "topics": [
+        "Einmaleins",
+        "Division mit Rest"
+      ],
+      "notes": ""
+    }
+  ],
+  "announcements": []
+}
