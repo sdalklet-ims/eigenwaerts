@@ -43,6 +43,13 @@ nie bereits eingeplante/erledigte Pakete; stattdessen entsteht eine Konfliktlist
 - Backup entfernt Binärdaten/`data:image`; Import ersetzt alles in einer Transaktion.
 - Bekannt: ajv kompiliert zur Laufzeit (`new Function`); bei späterer CSP wäre eine vorkompilierte Variante nötig.
 
+## Phase 2: Kalender
+- **Drag-and-drop mit eigenen Pointer-Events** (keine Bibliothek): 15-Min-Fang, Größenänderung, Hort-Verschachtelung und Rückfragen sind ohnehin eigene Logik. Scroll-Konflikte auf iPad: langes Drücken (~250 ms) startet das Verschieben, Größenänderungs-Griffe ziehen sofort, normales Wischen scrollt. Zusätzlich Bedienung per Antippen (Tag und Uhrzeit wählen).
+- **Kalenderlogik rein und getrennt von der UI** (`src/features/calendar/logic`), Uhr und ID-Erzeugung als Parameter (deterministisch testbar).
+- **Kollisionsmatrix (symmetrisch):** exklusiv↔exklusiv/aufgabe abgelehnt; aufgabe↔aufgabe abgelehnt; aufgabe/exklusiv ↔ rahmen (Hort) erlaubt; Aufgabe/exklusiv auf geplanter Freizeit nur nach Rückfrage; Rahmen↔Rahmen abgelehnt.
+- **Hort verkürzen:** nichts wird verschoben oder gelöscht; betroffene Aufgaben werden gemeldet, das Kind wählt eine neue Zeit.
+- **Auslastung:** Vereinigung von Zeiträumen (keine Doppelzählung der Hortzeit); Hinweise nur über einfache Schwellen (120 Min Aufgaben, 5 Aufgaben, weniger als 60 freie Minuten), höchstens ein Hinweis, nie automatisches Umplanen.
+
 ## Offen / noch zu entscheiden
 - Drag-and-drop-Ansatz im Kalender (Phase 2): Bibliothek (z. B. dnd-kit) oder eigene
   Pointer-Events. Kriterium: zuverlässiges Touch-Verhalten auf iPad-Safari ohne

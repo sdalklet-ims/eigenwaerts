@@ -51,7 +51,10 @@ export function computeDayLoad(
   const hortRanges = [...horts.filter((h) => h.date === options.date).map(rangeOf), ...byClass('rahmen')];
 
   const taskMinutes = unionMinutes(tasks, clip);
-  const taskMinutesInHort = tasks.reduce((sum, t) => sum + unionMinutes(hortRanges, intersect(t, clip)), 0);
+  const taskMinutesInHort = unionMinutes(
+    tasks.flatMap((t) => hortRanges.map((h) => intersect(t, h))),
+    clip,
+  );
   const dayMinutes = clip.end - clip.start;
   const busy = unionMinutes([...tasks, ...exclusive], clip);
   const planned = unionMinutes([...tasks, ...exclusive, ...flexible], clip);
