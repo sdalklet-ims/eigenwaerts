@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useUpdatePrompt } from './hooks/useUpdatePrompt';
+import { DatabaseProvider } from './hooks/DatabaseProvider';
+import { WeekPlanner } from './features/calendar/WeekPlanner';
 
 type Tab = 'woche' | 'aufgaben' | 'arbeiten' | 'heute' | 'ich';
 
@@ -26,11 +28,19 @@ export function App() {
           <button type="button" onClick={dismiss}>Später</button>
         </div>
       )}
-      <main className="app__main">
-        <h1 className="app__title">{current.icon} {current.label}</h1>
-        <p className="app__note">
-          Dieser Bereich wird in {current.phase} gebaut. Die technische Grundlage steht.
-        </p>
+      <main className={`app__main${tab === 'woche' ? ' app__main--fill' : ''}`}>
+        <DatabaseProvider>
+          {tab === 'woche' ? (
+            <WeekPlanner />
+          ) : (
+            <>
+              <h1 className="app__title">{current.icon} {current.label}</h1>
+              <p className="app__note">
+                Dieser Bereich wird in {current.phase} gebaut. Die technische Grundlage steht.
+              </p>
+            </>
+          )}
+        </DatabaseProvider>
       </main>
       <nav className="tabbar" aria-label="Hauptnavigation">
         {TABS.map((t) => (

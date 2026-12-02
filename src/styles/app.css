@@ -1,11 +1,17 @@
 /* App-Rahmen: Papier-Hintergrund, feste Navigation unten, Safe-Areas */
-.app { min-height: 100dvh; display: flex; flex-direction: column; background: var(--color-bg); }
-.app__main { flex: 1; padding: var(--space-6, 24px); padding-top: calc(var(--space-6, 24px) + env(safe-area-inset-top)); }
+.app {
+  /* Feste Höhe, damit der Kalender intern scrollt und die Navigation unten bleibt.
+     Safe-Areas setzt bereits body (base.css) – hier nicht doppelt. */
+  height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; background: var(--color-bg);
+}
+.app__main { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-6, 24px); }
+.app__main--fill { display: flex; flex-direction: column; overflow: hidden; padding: var(--space-4, 16px) var(--space-4, 16px) var(--space-3, 12px); }
 .app__title { margin: 0 0 var(--space-3, 12px); font-weight: 800; }
 .app__note { margin: 0; max-width: 40ch; }
 .tabbar {
   display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
-  padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  padding: 8px;
   border-top: var(--line-width) solid var(--color-line); background: var(--color-bg);
 }
 .tabbar__item {
@@ -15,6 +21,6 @@
 .tabbar__item[aria-current='page'] { background: var(--accent); font-weight: 800; }
 .update-banner {
   display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 16px;
-  padding-top: calc(12px + env(safe-area-inset-top)); background: var(--color-butter);
+  background: var(--color-butter);
 }
 .update-banner button { min-height: 44px; padding: 0 16px; border: var(--line-width) solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-bg); font: inherit; }
