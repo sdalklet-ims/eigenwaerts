@@ -15,8 +15,14 @@ export interface AssignmentPackage extends BaseRecord {
   title: string | null;
   /** Seiten aus der Aufgabe, die dieses Paket umfasst. */
   pages: number[];
-  /** Vielfaches von 15, mindestens 15. */
+  /** Vielfaches von 15, mindestens 15. Nur aussagekraeftig, wenn das Paket eingeschaetzt ist (siehe estimatedAt). */
   plannedMinutes: number;
+  /**
+   * Zeitpunkt der Zeitschaetzung durch das Kind (Phase 3, additiv, optional).
+   * null = noch nicht eingeschaetzt (plannedMinutes ist dann nur ein Platzhalter).
+   * Fehlt das Feld (aeltere Datensaetze), gilt plannedMinutes als eingeschaetzt.
+   */
+  estimatedAt?: IsoDateTime | null;
   required: boolean;
   status: PackageStatus;
   /** Reihenfolge innerhalb der Aufgabe. */
