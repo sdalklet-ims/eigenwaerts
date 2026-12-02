@@ -19,8 +19,8 @@ export interface PlacedBlock {
 const EDGE_PX = 2;
 /** Lücke zwischen nebeneinanderliegenden Blöcken in px. */
 const GAP_PX = 4;
-/** Einzug verschachtelter Blöcke (Aufgaben im Hort) in px. */
-const INDENT_PX = 12;
+/** Einzug verschachtelter Blöcke (Aufgaben im Hort) in px – Platz für den Hort-Streifen. */
+export const INDENT_PX = 32;
 
 const Z_HORT = 1;
 const Z_TOP = 2;

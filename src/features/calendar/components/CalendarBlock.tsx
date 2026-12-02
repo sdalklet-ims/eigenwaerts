@@ -25,10 +25,14 @@ export interface CalendarBlockProps {
   /** Ausgeschriebener Tagesname für die Beschriftung, z. B. "Dienstag". */
   dayName: string;
   nested?: boolean;
+  /** Ausgewählt: Griffe zur Größenänderung werden angezeigt (DayColumn). */
+  selected?: boolean;
+  /** Wird gerade gezogen: Original bleibt blass an seinem Platz. */
+  source?: boolean;
   onTap?: (id: string) => void;
 }
 
-export function CalendarBlock({ block, placement, dayName, nested = false, onTap }: CalendarBlockProps) {
+export function CalendarBlock({ block, placement, dayName, nested = false, selected = false, source = false, onTap }: CalendarBlockProps) {
   const status = blockStatus(block);
   const done = status === 'geschafft';
   const start = formatMinute(block.startMin);
@@ -52,16 +56,47 @@ export function CalendarBlock({ block, placement, dayName, nested = false, onTap
     nested && 'cal-block--nested',
     short && 'cal-block--short',
     done && 'cal-block--done',
+    selected && 'cal-block--selected',
+    source && 'cal-block--source',
   ]
     .filter(Boolean)
     .join(' ');
+
+  const isTask = block.kind === 'aufgabe' || block.kind === 'lernen';
+  const label = `${block.title}, ${dayName} ${start} bis ${end}${isTask ? `, ${status}` : ''}${nested ? ', im Hort' : ''}`;
+
+  if (block.kind === 'hort') {
+    // Beschriftung als senkrechter Streifen links: bleibt sichtbar, auch wenn
+    // eingerückte Aufgaben direkt zu Hortbeginn liegen.
+    return (
+      <button
+        type="button"
+        className={className}
+        style={style}
+        data-block-id={block.id}
+        aria-label={label}
+        onClick={(event) => {
+          event.stopPropagation();
+          onTap?.(block.id);
+        }}
+      >
+        <span className="cal-block__hort-strip" aria-hidden="true">
+          <span className="cal-block__symbol">{KIND_SYMBOL.hort}</span>
+          <span className="cal-block__hort-text">
+            <span className="cal-block__title">{block.title}</span> <span className="cal-block__time">{`${start}–${end}`}</span>
+          </span>
+        </span>
+      </button>
+    );
+  }
 
   return (
     <button
       type="button"
       className={className}
       style={style}
-      aria-label={`${block.title}, ${dayName} ${start} bis ${end}, ${status}`}
+      data-block-id={block.id}
+      aria-label={label}
       onClick={(event) => {
         event.stopPropagation();
         onTap?.(block.id);

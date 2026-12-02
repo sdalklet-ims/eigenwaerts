@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import '../../../styles/calendar.css';
 import { addDaysIso } from './format';
 import { DayColumn } from './DayColumn';
@@ -19,6 +19,12 @@ export interface WeekGridProps {
   pxPerHour?: number;
   /** Heutiges Datum als JJJJ-MM-TT; markiert die passende Spalte. */
   todayIso?: string;
+  selectedId?: string | null;
+  sourceId?: string | null;
+  /** Zusatz im Tageskopf je Tag. */
+  renderHeadExtra?: (dayIndex: GridDayIndex) => ReactNode;
+  /** Überlagerung im Tageskörper je Tag. */
+  renderOverlay?: (dayIndex: GridDayIndex) => ReactNode;
   onBlockTap?: (id: string) => void;
   /** Tipp auf leere Fläche; minute ist auf 15 Minuten gerundet. */
   onEmptyTap?: (dayIndex: GridDayIndex, minute: number) => void;
@@ -32,6 +38,10 @@ export function WeekGrid({
   dayEndMin,
   pxPerHour = 80,
   todayIso,
+  selectedId,
+  sourceId,
+  renderHeadExtra,
+  renderOverlay,
   onBlockTap,
   onEmptyTap,
 }: WeekGridProps) {
@@ -59,6 +69,10 @@ export function WeekGrid({
                 dayStartMin={dayStartMin}
                 dayEndMin={dayEndMin}
                 pxPerHour={pxPerHour}
+                selectedId={selectedId}
+                sourceId={sourceId}
+                headExtra={renderHeadExtra?.(dayIndex)}
+                overlay={renderOverlay?.(dayIndex)}
                 onBlockTap={onBlockTap}
                 onEmptyTap={onEmptyTap}
               />
