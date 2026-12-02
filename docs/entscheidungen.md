@@ -69,6 +69,13 @@ nie bereits eingeplante/erledigte Pakete; stattdessen entsteht eine Konfliktlist
 - **Browser-Tests** (`tests/e2e/*.mjs`, `npm run test:e2e`): baut, startet `vite preview` auf Port 4179 (änderbar per `E2E_PORT`), fährt Chromium über das global installierte `playwright` mit `hasTouch/isMobile`, Touch-Gesten per CDP `Input.dispatchTouchEvent`, feste Uhrzeit (Mi 2.12.2026) über `clock.setFixedTime`, Testdaten (Fantasie) direkt in IndexedDB. Viewports iPad quer 1180×820 und hochkant 820×1180. Screenshots bei Fehlern nach `test-results/` (ignoriert). **Nicht in der GitHub-Action**, weil dort keine Browser garantiert sind und Playwright keine Projektabhängigkeit ist; vor dem Mergen lokal ausführen.
 - **Nur im Chromium-Emulator geprüft, nicht auf echtem iPad-Safari:** Long-Press vs. Scrollen, `preventDefault` auf `touchmove` nach dem Aufnehmen, Unterdrückung von Callout/Textauswahl, Griffe mit `touch-action: none`, `<dialog>`-Verhalten und Bildschirmtastatur, `writing-mode: vertical-rl` im Hort-Streifen, Container-Queries (Safari ≥ 16). WebKit stand nicht zur Verfügung.
 
+## Phase 3: Aufgaben (Stufe 1, Logik)
+- **Zeitschätzung:** `AssignmentPackage.estimatedAt` (optional, additiv, keine Migration). `null` = noch nicht eingeschätzt; Einplanen ohne Schätzung wird freundlich abgelehnt. Das Kind schätzt selbst, es gibt keine automatischen Vorschläge.
+- **Schere:** Pakete sind zusammenhängend und enthalten jede Seite genau einmal (Tests über alle Schnittkombinationen). Angefangene/geschaffte Pakete werden nie zerlegt. Eingeplante Pakete: erst Rückfrage; der vordere Teil behält ID und Kalendereintrag, der hintere landet in „Noch einzuplanen“.
+- **Doppeltes Einplanen:** Ein bereits eingeplantes Paket wird verschoben, nie dupliziert. Der Status steht nur am Paket (eine Quelle der Wahrheit).
+- **Fortschritt:** Es werden nur Pakete gezählt (kein Prozent, keine Minuten/Seiten als Leistungsmaß). Freiwillige Pakete zählen getrennt und beeinflussen „Pflicht bearbeitet“ nicht.
+- **Wochen-Update:** Abruf mit `cache: 'no-store'` plus Cache-Busting; nur neue/höhere Revisionen werden geladen; Offline-Fehler sind freundliche Meldungen. Revisionen überschreiben nie Pakete oder Planung; Konflikte entscheidet das Kind, fehlende Seiten werden markiert, nie gelöscht.
+
 ## Offen / noch zu entscheiden
 - Drag-and-drop-Ansatz im Kalender (Phase 2): Bibliothek (z. B. dnd-kit) oder eigene
   Pointer-Events. Kriterium: zuverlässiges Touch-Verhalten auf iPad-Safari ohne
