@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.local
+.DS_Store
+coverage/
+test-results/
+playwright-report/
+# Niemals Originalfotos oder persoenliche Daten einchecken
+/private/
+*.heic
+*.jpeg
+*.jpg
