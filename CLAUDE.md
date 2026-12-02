@@ -103,7 +103,7 @@ Sinne der Vision treffen und dokumentieren.
 
 ## 11. Entwicklungsstand
 - [x] Phase 1 Technische Grundlage (Gerüst, Deploy-Workflow, Modelle, IndexedDB mit Migrationen, Schema+Validierung, Backup, Designsystem, Icons, App-Rahmen mit Navigation; 43 Tests grün)
-- [ ] Phase 2 Interaktiver Wochenkalender
+- [x] Phase 2 Interaktiver Wochenkalender (Ziehen per Long-Press, Größenänderung, 15-Min-Raster, Hort-Verschachtelung, Kollisionsregeln, Rückgängig, Serien-Ausnahmen; 139 Unit- + 18 Browser-Tests, `npm run test:e2e` lokal, nur Chromium-Emulation)
 - [ ] Phase 3 Aufgabenverwaltung (Import, Schere, Pakete)
 - [ ] Phase 4 Onboarding und Profil
 - [ ] Phase 5 Klassenarbeiten
@@ -111,5 +111,5 @@ Sinne der Vision treffen und dokumentieren.
 - [ ] Phase 7 Wochenbuch und Entwicklung
 - [ ] Phase 8 PWA-Feinschliff, QA, Doku
 
-Offene Punkte: Test auf echtem iPad (Safari, Touch-Drag/Scroll-Konflikte) steht aus;
+Offene Punkte: Phase-2-Interaktion (Long-Press vs. Scrollen, Dialoge, Tastatur) nur im Chromium-Emulator geprüft; Test auf echtem iPad (Safari, Touch-Drag/Scroll-Konflikte) steht aus;
 GitHub Pages muss in den Repo-Einstellungen auf „GitHub Actions“ als Quelle gestellt werden.

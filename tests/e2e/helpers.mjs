@@ -1,0 +1,177 @@
+// Hilfen fuer die Browser-Tests: Playwright (global), Touch per CDP, Testdaten.
+// Alle Daten sind Fantasiedaten.
+
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+/** Playwright ist global installiert (NODE_PATH); nicht ueber npm. */
+export const { chromium } = require('playwright');
+
+export const VIEWPORTS = {
+  quer: { width: 1180, height: 820 },
+  hochkant: { width: 820, height: 1180 },
+};
+
+/** Fester Tag: Mittwoch, 2. Dezember 2026 (KW 49). */
+export const TODAY = new Date('2026-12-02T08:00:00+01:00');
+export const MONDAY = '2026-11-30';
+const T = '2026-11-01T10:00:00.000Z';
+
+export async function newTouchPage(browser, baseUrl, viewport) {
+  const context = await browser.newContext({
+    viewport,
+    hasTouch: true,
+    isMobile: true,
+    deviceScaleFactor: 1,
+    locale: 'de-DE',
+    timezoneId: 'Europe/Berlin',
+    serviceWorkers: 'block',
+  });
+  await context.clock.setFixedTime(TODAY);
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+  await page.goto(baseUrl);
+  await page.waitForSelector('.planner__grid[data-status="ready"]');
+  return { context, page, cdp };
+}
+
+const series = (id, title, kind, collisionClass, weekdays, startTime, endTime) => ({
+  id,
+  schemaVersion: 1,
+  createdAt: T,
+  updatedAt: T,
+  title,
+  kind,
+  collisionClass,
+  weekdays,
+  startTime,
+  endTime,
+  validFrom: '2026-09-01',
+  validUntil: null,
+  exceptionDates: [],
+  active: true,
+});
+
+const event = (id, title, kind, collisionClass, date, startTime, endTime) => ({
+  id,
+  schemaVersion: 1,
+  createdAt: T,
+  updatedAt: T,
+  title,
+  kind,
+  collisionClass,
+  date,
+  startTime,
+  endTime,
+  recurringEventId: null,
+  packageRef: null,
+  hortContainerId: null,
+  notes: null,
+});
+
+/** Realistisch gefuellte Fantasie-Woche (KW 49/2026). */
+export const WEEK_SEED = {
+  recurringEvents: [
+    series('serie:schule', 'Schule', 'schule', 'exklusiv', [1, 2, 3, 4, 5], '08:00', '13:00'),
+    series('serie:hort', 'Hort', 'hort', 'rahmen', [1, 2, 3, 4], '13:00', '16:00'),
+    series('serie:schwimmen', 'Schwimmen', 'sport', 'exklusiv', [2], '16:30', '17:30'),
+  ],
+  calendarEvents: [
+    event('termin:lesen', 'Lesen', 'lernen', 'aufgabe', '2026-11-30', '13:00', '13:30'),
+    event('termin:mathe', 'Mathe', 'lernen', 'aufgabe', '2026-12-02', '14:00', '14:30'),
+    event('termin:tanzen', 'Tanzen', 'tanzen', 'exklusiv', '2026-12-03', '16:30', '17:15'),
+    event('termin:spielen', 'Spielen', 'spielen', 'flexibel', '2026-12-04', '15:00', '17:00'),
+    event('termin:musik', 'Gitarre', 'sonstiges', 'exklusiv', '2026-12-01', '17:45', '18:30'),
+  ],
+  hortContainers: [],
+};
+
+/** Schreibt Daten direkt in IndexedDB (Datenbank wurde von der App angelegt) und laedt neu. */
+export async function seed(page, data) {
+  await page.evaluate(async (d) => {
+    const db = await new Promise((resolve, reject) => {
+      const req = indexedDB.open('eigenwaerts');
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    const stores = Object.keys(d);
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(stores, 'readwrite');
+      for (const s of stores) for (const v of d[s]) tx.objectStore(s).put(v);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  }, data);
+  await page.reload();
+  await page.waitForSelector('.planner__grid[data-status="ready"]');
+}
+
+export async function readStore(page, store, id) {
+  return page.evaluate(
+    async ({ store, id }) => {
+      const db = await new Promise((resolve, reject) => {
+        const req = indexedDB.open('eigenwaerts');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      const value = await new Promise((resolve, reject) => {
+        const r = id ? db.transaction(store).objectStore(store).get(id) : db.transaction(store).objectStore(store).getAll();
+        r.onsuccess = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+      });
+      db.close();
+      return value;
+    },
+    { store, id },
+  );
+}
+
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Mittelpunkt eines Elements (Viewport-Koordinaten). */
+export async function centerOf(locator) {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error('Element nicht sichtbar');
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2, box };
+}
+
+/** Touch-Geste per CDP: Finger auf, optional halten, in Schritten bewegen, loslassen. */
+export async function touchDrag(cdp, from, to, { holdMs = 0, steps = 12, stepMs = 16, releaseHoldMs = 60 } = {}) {
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: from.x, y: from.y, id: 1 }] });
+  if (holdMs > 0) await sleep(holdMs);
+  for (let i = 1; i <= steps; i++) {
+    const x = from.x + ((to.x - from.x) * i) / steps;
+    const y = from.y + ((to.y - from.y) * i) / steps;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y, id: 1 }] });
+    await sleep(stepMs);
+  }
+  if (releaseHoldMs > 0) await sleep(releaseHoldMs);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
+/** Finger auf, bewegen, aber noch nicht loslassen (fuer Pruefungen waehrend des Ziehens). */
+export async function touchDown(cdp, p) {
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y, id: 1 }] });
+}
+export async function touchMoveTo(cdp, from, to, steps = 10, stepMs = 16) {
+  for (let i = 1; i <= steps; i++) {
+    const x = from.x + ((to.x - from.x) * i) / steps;
+    const y = from.y + ((to.y - from.y) * i) / steps;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y, id: 1 }] });
+    await sleep(stepMs);
+  }
+}
+export async function touchUp(cdp) {
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
+export async function tap(cdp, p) {
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y, id: 1 }] });
+  await sleep(40);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
+export function block(page, id) {
+  return page.locator(`.cal-block[data-block-id="${id}"]`);
+}

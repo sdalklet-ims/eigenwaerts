@@ -13,3 +13,11 @@ export const KIND_SYMBOL: Readonly<Record<GridBlockKind, string>> = {
   freizeit: '🌳',
   sonstiges: '✨',
 };
+
+/** „Hobby“ = 'sonstiges' mit Kollisionsklasse 'exklusiv' (fester Termin, z. B. Musikschule). */
+export const HOBBY_SYMBOL = '🎨';
+
+export function symbolFor(kind: GridBlockKind, collisionClass?: string): string {
+  if (kind === 'sonstiges' && collisionClass === 'exklusiv') return HOBBY_SYMBOL;
+  return KIND_SYMBOL[kind];
+}

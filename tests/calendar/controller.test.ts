@@ -244,4 +244,50 @@ describe('CalendarController: Hort', () => {
     const plan = c.planCreate({ title: 'Hort', kind: 'hort', date: WEDNESDAY, startTime: '15:00', endTime: '17:00', repeat: false }, 'Hort');
     expect(plan).toMatchObject({ status: 'rejected', message: 'Hier gibt es schon eine Hortzeit.' });
   });
+
+  it('Hort-Serie für alle Termine verkürzen meldet verdrängte Aufgaben der Woche', async () => {
+    const c = await controller();
+    const task = mustBeReady(c.planCreate({ title: 'Lesen', kind: 'lernen', date: TUESDAY, startTime: '15:15', endTime: '15:45', repeat: false }, 'Lernzeit'));
+    await c.commit(task.step);
+    const plan = mustBeReady(
+      c.planUpdate({ id: occurrenceId('serie:hort', WEDNESDAY), date: WEDNESDAY, startTime: '13:00', endTime: '15:00', scope: 'all' }),
+    );
+    expect(plan.displaced?.ids).toEqual([task.resultId]);
+    expect(plan.displaced?.change).toBe('endsEarlier');
+    await c.commit(plan.step);
+    expect(await createRepositories(db).recurringEvents.get('serie:hort')).toMatchObject({ endTime: '15:00', exceptionDates: [] });
+    expect((await createRepositories(db).calendarEvents.get(task.resultId!))?.startTime).toBe('15:15');
+  });
+
+  it('Hort entfernen: Aufgaben bleiben, Hinweis nennt die Anzahl', async () => {
+    const c = await controller();
+    const task = mustBeReady(c.planCreate({ title: 'Mathe', kind: 'lernen', date: WEDNESDAY, startTime: '14:00', endTime: '14:30', repeat: false }, 'Lernzeit'));
+    await c.commit(task.step);
+    const plan = mustBeReady(c.planRemove(occurrenceId('serie:hort', WEDNESDAY), 'one'));
+    expect(plan.displaced?.message).toBe('Eine Aufgabe liegt jetzt außerhalb der Hortzeit. Sie bleibt in deinem Kalender.');
+    await c.commit(plan.step);
+    expect((await createRepositories(db).calendarEvents.get(task.resultId!))).toMatchObject({ startTime: '14:00', hortContainerId: null });
+  });
+
+  it('„Alle Termine“ wird abgelehnt, wenn ein Vorkommen der Woche kollidiert', async () => {
+    const repos = createRepositories(db);
+    await repos.recurringEvents.put(series('serie:sport', { weekdays: [1, 2] })); // Mo+Di 15:00–16:00 (exklusiv, im Hort erlaubt)
+    const c = await controller();
+    await c.commit(mustBeReady(c.planCreate({ title: 'Mathe', kind: 'lernen', date: MONDAY, startTime: '16:00', endTime: '16:30', repeat: false }, 'Lernzeit')).step);
+    const plan = c.planUpdate({ id: occurrenceId('serie:sport', TUESDAY), date: TUESDAY, startTime: '15:30', endTime: '16:30', scope: 'all' });
+    expect(plan).toMatchObject({ status: 'rejected', message: 'Um diese Zeit ist schon Mathe geplant. Magst du sie vorher woanders hinlegen?' });
+    // nur dieser Termin geht
+    expect(c.planUpdate({ id: occurrenceId('serie:sport', TUESDAY), date: TUESDAY, startTime: '15:30', endTime: '16:30', scope: 'one' }).status).toBe('ready');
+  });
+
+  it('Hobby ist ein fester Termin (exklusiv) und zeigt 🎨', async () => {
+    const c = await controller();
+    const plan = mustBeReady(
+      c.planCreate({ title: '', kind: 'sonstiges', collisionClass: 'exklusiv', date: WEDNESDAY, startTime: '17:00', endTime: '18:00', repeat: false }, 'Hobby'),
+    );
+    await c.commit(plan.step);
+    const block = toGridBlocks(c.getState().view).find((b) => b.id === plan.resultId);
+    expect(block).toMatchObject({ title: 'Hobby', kind: 'sonstiges', symbol: '🎨' });
+    expect(c.planCreate({ title: 'Lesen', kind: 'lernen', date: WEDNESDAY, startTime: '17:30', endTime: '18:00', repeat: false }, 'Lernzeit').status).toBe('rejected');
+  });
 });

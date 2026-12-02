@@ -18,6 +18,7 @@ import {
   type PlacementItem,
 } from '../logic';
 import type { GridBlock, GridDayIndex } from '../components/types';
+import { HOBBY_SYMBOL, symbolFor } from '../components/kinds';
 
 export interface WeekData {
   /** Montag der Woche (JJJJ-MM-TT). */
@@ -213,6 +214,7 @@ export function toGridBlocks(view: WeekView): GridBlock[] {
       endMin: timeToMinutes(entry.endTime),
       title: entry.title,
       kind: entry.kind,
+      ...(symbolFor(entry.kind, entry.collisionClass) === HOBBY_SYMBOL ? { symbol: HOBBY_SYMBOL } : {}),
       parentId: info?.placement === 'inside' ? info.hortId : null,
     });
   }

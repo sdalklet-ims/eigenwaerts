@@ -30,6 +30,9 @@ export interface DayColumnProps {
   onEmptyTap?: (dayIndex: GridDayIndex, minute: number) => void;
 }
 
+/** Sichtbarer Griff sitzt knapp außerhalb der Blockkante, damit er keinen Text verdeckt. */
+const GRIP_OFFSET_PX = 8;
+
 /** Griffe mit großer, unsichtbarer Trefferfläche; bei kurzen Blöcken liegt sie ganz außerhalb. */
 function ResizeHandles({ id, title, placement }: { id: string; title: string; placement: Placement }) {
   const { inward, outward } = handleHitArea(placement.height);
@@ -40,7 +43,7 @@ function ResizeHandles({ id, title, placement }: { id: string; title: string; pl
         className="cal-handle cal-handle--start"
         data-resize-handle="start"
         data-block-id={id}
-        style={{ ...common, top: placement.top - outward, '--grip-at': `${outward}px` } as React.CSSProperties}
+        style={{ ...common, top: placement.top - outward, '--grip-at': `${outward - GRIP_OFFSET_PX}px` } as React.CSSProperties}
         aria-hidden="true"
         title={`Beginn von ${title} ziehen`}
         onClick={(e) => e.stopPropagation()}
@@ -51,7 +54,7 @@ function ResizeHandles({ id, title, placement }: { id: string; title: string; pl
         className="cal-handle cal-handle--end"
         data-resize-handle="end"
         data-block-id={id}
-        style={{ ...common, top: placement.top + placement.height - inward, '--grip-at': `${inward}px` } as React.CSSProperties}
+        style={{ ...common, top: placement.top + placement.height - inward, '--grip-at': `${inward + GRIP_OFFSET_PX}px` } as React.CSSProperties}
         aria-hidden="true"
         title={`Ende von ${title} ziehen`}
         onClick={(e) => e.stopPropagation()}

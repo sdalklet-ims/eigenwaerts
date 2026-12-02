@@ -25,6 +25,8 @@ export type GridBlock = {
   colorVar?: string;
   done?: boolean;
   status?: GridBlockStatus;
+  /** Abweichendes Symbol (z. B. 🎨 für Hobby); sonst das Symbol der Art. */
+  symbol?: string;
   /** Verweis auf einen Block desselben Tages (z. B. Aufgabe im Hort). */
   parentId?: string | null;
 };

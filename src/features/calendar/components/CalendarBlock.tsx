@@ -4,8 +4,10 @@ import { KIND_SYMBOL } from './kinds';
 import type { Placement } from './layout';
 import type { GridBlock, GridBlockStatus } from './types';
 
-/** Unter dieser Höhe (px) steht Titel und Zeit in einer Zeile. */
-const SHORT_BLOCK_PX = 44;
+/** Unter dieser Höhe (px) steht Titel und Zeit in einer Zeile (15-Min-Blöcke). */
+const SHORT_BLOCK_PX = 36;
+/** Unter dieser Höhe (px) zweizeilig, aber eng gesetzt (30-/45-Min-Blöcke). */
+const COMPACT_BLOCK_PX = 64;
 
 export function blockStatus(block: GridBlock): GridBlockStatus {
   if (block.done === true || block.status === 'geschafft') return 'geschafft';
@@ -38,6 +40,7 @@ export function CalendarBlock({ block, placement, dayName, nested = false, selec
   const start = formatMinute(block.startMin);
   const end = formatMinute(block.endMin);
   const short = placement.height < SHORT_BLOCK_PX;
+  const compact = !short && placement.height < COMPACT_BLOCK_PX;
   const colorVar =
     block.kind === 'aufgabe' || block.kind === 'lernen' ? colorVarValue(block.colorVar) : null;
 
@@ -55,6 +58,7 @@ export function CalendarBlock({ block, placement, dayName, nested = false, selec
     `cal-block--${block.kind}`,
     nested && 'cal-block--nested',
     short && 'cal-block--short',
+    compact && 'cal-block--compact',
     done && 'cal-block--done',
     selected && 'cal-block--selected',
     source && 'cal-block--source',
@@ -103,7 +107,7 @@ export function CalendarBlock({ block, placement, dayName, nested = false, selec
       }}
     >
       <span className="cal-block__row">
-        <span className="cal-block__symbol" aria-hidden="true">{KIND_SYMBOL[block.kind]}</span>
+        <span className="cal-block__symbol" aria-hidden="true">{block.symbol ?? KIND_SYMBOL[block.kind]}</span>
         <span className="cal-block__title">{block.title}</span>
         {status === 'angefangen' && (
           <span className="cal-block__status" aria-hidden="true">◐</span>

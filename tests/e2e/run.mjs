@@ -1,0 +1,62 @@
+// Startet die gebaute App mit `vite preview` und fuehrt die Browser-Tests aus.
+// Aufruf: npm run test:e2e   (baut vorher mit npm run build)
+// Nur lokal: Playwright wird global erwartet (require('playwright')), nur Chromium.
+// Bewusst NICHT Teil der GitHub-Action (dort sind keine Browser garantiert).
+
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const PORT = Number(process.env.E2E_PORT ?? 4179);
+const BASE_URL = `http://127.0.0.1:${PORT}/eigenwaerts/`;
+
+async function waitForServer(url, timeoutMs = 20000) {
+  const until = Date.now() + timeoutMs;
+  while (Date.now() < until) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) return;
+    } catch {
+      // noch nicht bereit
+    }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(`vite preview antwortet nicht unter ${url}`);
+}
+
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--host', '127.0.0.1'], {
+  cwd: root,
+  stdio: ['ignore', 'pipe', 'pipe'],
+  detached: true,
+});
+let serverLog = '';
+server.stdout.on('data', (d) => (serverLog += d));
+server.stderr.on('data', (d) => (serverLog += d));
+
+const stop = () => {
+  try {
+    process.kill(-server.pid, 'SIGTERM');
+  } catch {
+    // schon beendet
+  }
+};
+process.on('SIGINT', () => {
+  stop();
+  process.exit(130);
+});
+
+let failed = 0;
+try {
+  await waitForServer(BASE_URL);
+  process.env.E2E_BASE_URL = BASE_URL;
+  const { runCalendarTests } = await import('./calendar.e2e.mjs');
+  failed = await runCalendarTests(BASE_URL);
+} catch (error) {
+  console.error(error);
+  console.error(serverLog);
+  failed = Math.max(failed, 1);
+} finally {
+  stop();
+}
+process.exit(failed > 0 ? 1 : 0);

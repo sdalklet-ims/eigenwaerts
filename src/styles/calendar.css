@@ -77,7 +77,7 @@
 .cal-axis__head {
   position: sticky;
   top: 0;
-  z-index: 4;
+  z-index: 8;
   height: var(--cal-head-h);
   background: var(--color-bg);
 }
@@ -114,7 +114,7 @@
 .cal-col__head {
   position: sticky;
   top: 0;
-  z-index: 4;
+  z-index: 8;
   height: var(--cal-head-h);
   display: flex;
   flex-direction: column;
@@ -192,6 +192,7 @@
   touch-action: pan-y;
   -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
   transition: opacity var(--duration-fast) var(--ease-standard);
 }
 
@@ -250,6 +251,21 @@
   padding-right: 30px;
 }
 
+/* Zweizeilig, eng: 30-/45-Min-Blöcke */
+.cal-block--compact {
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: 6px;
+  padding-right: 4px;
+  gap: 0;
+  justify-content: center;
+  line-height: 1.15;
+}
+
+.cal-block--compact .cal-block__time {
+  font-size: 15px;
+}
+
 /* Kurze Blöcke: Symbol, Titel und Zeit in einer Zeile */
 .cal-block--short {
   flex-direction: row;
@@ -266,7 +282,18 @@
 
 .cal-block--short .cal-block__time {
   flex: 0 0 auto;
-  max-width: 45%;
+  max-width: 60%;
+}
+
+/* In schmalen Spalten hat bei 15-Min-Blöcken nur der Titel Platz (Zeit steht im Sheet/aria-label). */
+.cal-block--short {
+  container-type: inline-size;
+}
+
+@container (max-width: 150px) {
+  .cal-block--short .cal-block__time {
+    display: none;
+  }
 }
 
 .cal-block--short.cal-block--done .cal-block__row {
@@ -281,9 +308,19 @@
   font-size: 14px;
 }
 
-/* Verschachtelt (z. B. Aufgabe im Hort): leicht eingerückt, sichtbar abgesetzt */
+/* Verschachtelt (z. B. Aufgabe im Hort): eingerückt rechts vom Hort-Streifen, sichtbar abgesetzt */
 .cal-block--nested {
-  border-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
+  border-color: color-mix(in srgb, var(--color-ink) 55%, transparent);
+}
+
+/* Ausgewählt (Griffe sichtbar) und Original während des Ziehens */
+.cal-block--selected {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 1px;
+}
+
+.cal-block--source {
+  opacity: 0.35;
 }
 
 /* Fachfarben. Aufgabe und Lernen nutzen --block-color (Default Buttergelb). */
@@ -300,7 +337,37 @@
   background: var(--color-sage);
   border-style: dashed;
   border-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
-  padding-left: var(--space-2);
+  padding: 0;
+}
+
+/* Hort-Beschriftung als senkrechter Streifen links (Platz = Einzug der Aufgaben) */
+.cal-block__hort-strip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 4px 0;
+  overflow: hidden;
+  border-right: 1.5px dashed color-mix(in srgb, var(--color-ink) 35%, transparent);
+}
+
+.cal-block__hort-text {
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-height: 0;
+  font-size: var(--text-sm);
+  line-height: 1;
+}
+
+.cal-block__hort-text .cal-block__title {
+  font-weight: var(--font-weight-extrabold);
 }
 
 .cal-block--aufgabe,
