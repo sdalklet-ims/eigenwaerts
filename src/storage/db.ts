@@ -37,6 +37,8 @@ export async function openDatabase(options: OpenOptions = {}): Promise<Eigenwaer
   try {
     opened = await openDB<EigenwaertsDB>(options.name ?? DB_NAME, latestVersion(migrations), {
       upgrade(db, oldVersion, _newVersion, tx) {
+        // Abbruch wird ueber openDB gemeldet; tx.done darf nicht unbehandelt ablehnen.
+        tx.done.catch(() => undefined);
         const pending = migrations.filter((m) => m.version > oldVersion);
         const run = async () => {
           for (const m of pending) {

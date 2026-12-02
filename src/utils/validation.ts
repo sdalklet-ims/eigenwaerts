@@ -192,7 +192,7 @@ function keywordText(err: ErrorObject, segments: Segment[]): string {
     case 'maxItems':
       return `darf höchstens ${String(p.limit)} Einträge haben.`;
     case 'uniqueItems':
-      return `enthält doppelte Einträge (Eintrag ${Number(p.j) + 1} und ${Number(p.i) + 1}).`;
+      return `enthält doppelte Einträge (Eintrag ${Math.min(Number(p.i), Number(p.j)) + 1} und ${Math.max(Number(p.i), Number(p.j)) + 1}).`;
     case 'oneOf': {
       return `${ONE_OF_HINTS[lastProperty(segments)] ?? 'hat keinen erlaubten Wert'}.`;
     }
@@ -204,8 +204,14 @@ function keywordText(err: ErrorObject, segments: Segment[]): string {
 /** Uebersetzt ajv-Fehler; Unterfehler von oneOf werden zu einer Meldung zusammengefasst. */
 export function translateAjvErrors(errors: readonly ErrorObject[] | null | undefined, data: unknown): ValidationIssue[] {
   if (!errors) return [];
-  const oneOfPaths = errors.filter((e) => e.keyword === 'oneOf').map((e) => e.schemaPath + '/');
-  const relevant = errors.filter((e) => !oneOfPaths.some((prefix) => e.schemaPath.startsWith(prefix)));
+  // Alle Fehler an oder unterhalb einer oneOf-Stelle stammen aus deren Alternativen:
+  // sie werden durch eine einzige, verstaendliche oneOf-Meldung ersetzt.
+  const oneOfPaths = errors.filter((e) => e.keyword === 'oneOf').map((e) => e.instancePath);
+  const relevant = errors.filter((e) =>
+    e.keyword === 'oneOf'
+      ? !oneOfPaths.some((p) => e.instancePath.startsWith(p + '/'))
+      : !oneOfPaths.some((p) => e.instancePath === p || e.instancePath.startsWith(p + '/')),
+  );
   const seen = new Set<string>();
   const issues: ValidationIssue[] = [];
   for (const err of relevant) {

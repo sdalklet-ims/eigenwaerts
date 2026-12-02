@@ -35,6 +35,14 @@ nie bereits eingeplante/erledigte Pakete; stattdessen entsteht eine Konfliktlist
 **Logo:** Vorlage `docs/logo-source.webp`, daraus werden PWA-/Apple-Touch-Icons erzeugt
 (`maskable` mit Safe-Zone).
 
+## Phase 1: Schema- und Speicherentscheidungen
+- Wochenplan-Schema ist streng (draft-07, `additionalProperties: false`). ID-Muster: Aufgaben `JJJJ-KWnn-FACH-NN`, Klassenarbeiten `EX-JJJJ-MM-TT-FACH`, Index-Pfad `weeks/<weekId>.json`. Beim wöchentlichen Pflegen daran halten, sonst schlägt die Validierung fehl.
+- Lokale ID importierter Aufgaben: `<weekId>:<taskId>` (deterministisch, Doppelimport trifft dieselbe Aufgabe). Jede importierte Revision wird als Snapshot gespeichert.
+- Höhere Revision überschreibt nichts still: Änderungen werden als Konflikte in `importConflicts` gespeichert und vom Kind entschieden.
+- Migrationen laufen in einer Upgrade-Transaktion; bei Fehler bleibt die alte Version erhalten.
+- Backup entfernt Binärdaten/`data:image`; Import ersetzt alles in einer Transaktion.
+- Bekannt: ajv kompiliert zur Laufzeit (`new Function`); bei späterer CSP wäre eine vorkompilierte Variante nötig.
+
 ## Offen / noch zu entscheiden
 - Drag-and-drop-Ansatz im Kalender (Phase 2): Bibliothek (z. B. dnd-kit) oder eigene
   Pointer-Events. Kriterium: zuverlässiges Touch-Verhalten auf iPad-Safari ohne

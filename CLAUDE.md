@@ -102,7 +102,7 @@ Keine Mock-ups statt echter Komponenten. Technische Entscheidungen pragmatisch i
 Sinne der Vision treffen und dokumentieren.
 
 ## 11. Entwicklungsstand
-- [ ] Phase 1 Technische Grundlage (in Arbeit: Gerüst, Konfiguration, Deploy-Workflow, Modelle, Speicher, Schema, Designsystem)
+- [x] Phase 1 Technische Grundlage (Gerüst, Deploy-Workflow, Modelle, IndexedDB mit Migrationen, Schema+Validierung, Backup, Designsystem, Icons, App-Rahmen mit Navigation; 43 Tests grün)
 - [ ] Phase 2 Interaktiver Wochenkalender
 - [ ] Phase 3 Aufgabenverwaltung (Import, Schere, Pakete)
 - [ ] Phase 4 Onboarding und Profil
