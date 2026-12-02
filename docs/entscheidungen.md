@@ -121,6 +121,14 @@ nie bereits eingeplante/erledigte Pakete; stattdessen entsteht eine Konfliktlist
 - **Nur im Chromium-Emulator geprüft (nicht auf echtem iPad-Safari):** Datei-/Kamera-Auswahl fürs Profilbild (in den Tests per `setInputFiles`, die iPad-Auswahl Fotos/Kamera/Dateien und HEIC-Fotos aus der Kamera sind ungeprüft; `createImageBitmap`/Canvas-Größengrenzen in Safari), Teilen-Menü (`navigator.share` mit Datei; in Chromium/Linux nicht verfügbar → nur der Download-Weg wurde getestet; ob Safari nach dem kurzen `await exportAll` die Nutzergeste noch anerkennt, ist offen – sonst greift der Download), Download/Ablage in „Dateien“ unter Safari, Dateiauswahl für die Sicherung, Bildschirmtastatur beim Namensfeld (kein Autofokus; ob Safari beim Tippen verschiebt/überdeckt), gestapelte `<dialog>` (Rückfrage über dem Sicherungs-Sheet), Container-Query der Fachzeile, `:has()`-Auswahlrahmen, `100dvh` mit eingeblendeter Tastatur, Neuladen nach dem Zurückholen als Home-Bildschirm-App (PWA).
 - **Bekannte Grenzen:** Nach dem Zurückholen zeigt „Zuletzt gesichert“ den Stand aus der Datei (meist „noch keine“, weil die Sicherung vor dem Merken erstellt wird). Die Gegenüberstellung im Lernprofil vergleicht nur die zwei neuesten Schnappschüsse. Einträge außerhalb neuer, engerer Tageszeiten bleiben gespeichert, sind im Raster aber nicht sichtbar, bis die Zeiten wieder weiter gestellt werden (keine Warnung).
 
+## Phase 5: Klassenarbeiten (Stufe 1, Logik)
+- **Lokale Ergänzungen** in `Exam.local` (additiv, keine Migration, DB-Version 1): Der Import-Inhalt bleibt unverändert. Eine eigene Uhrzeit gibt es nur, solange der Plan keine nennt; nennt ein späterer Plan eine, gilt diese, die eigene bleibt gespeichert. `resolveImportConflict` behält `local`.
+- **Prüfungstermin im Kalender:** Ohne Uhrzeit nur ein Tageshinweis (belegt nichts, keine erfundene Uhrzeit). Mit Uhrzeit eine Zeitmarke am Start; für die Kollisionsprüfung belegt sie nur das 15-Min-Startfeld (`exklusiv`), das ist keine angenommene Dauer der Arbeit.
+- **Lernpakete:** frei benannt, vom Kind angelegt (keine automatischen Vorschläge), `estimatedAt` wie bei Hausaufgabenpaketen, Kalenderart `lernen`/`aufgabe`, nie doppelt einplanbar, im Hort möglich, nicht nach der Arbeit.
+- **Selbsteinschätzung und Reflexion:** Überspringen speichert nichts, eine Reflexion ohne Antwort wird nicht angelegt. Ein Datensatz je Arbeit, möglich ab dem Prüfungstag, unabhängig von den Paketen, keine Noten. Die Selbsteinschätzung ist keine Prüfung; nach 😕/😐 gibt es nur ein Angebot für eine weitere Lerneinheit.
+- **Rückgriff** (früheres „nächstes Mal“/„hat geholfen“) nur aus eigenen Antworten; ohne Daten keine Aussage.
+- **Konflikte** zu Klassenarbeiten überschreiben weder Pakete noch Planung noch Reflexionen.
+
 ## Offen / noch zu entscheiden
 - Drag-and-drop-Ansatz im Kalender (Phase 2): Bibliothek (z. B. dnd-kit) oder eigene
   Pointer-Events. Kriterium: zuverlässiges Touch-Verhalten auf iPad-Safari ohne
