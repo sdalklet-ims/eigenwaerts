@@ -183,7 +183,7 @@ describe('Abbruch und Wiederaufnahme', () => {
     const s = run([{ type: 'vorname', value: 'Testkind' }, { type: 'lieblingsfarbe', color: '--color-sky' }]);
     await saveDraft(db, s.draft, opts());
     const stored = await db.get('settings', APP_SETTINGS_ID);
-    expect(stored).toMatchObject({ dayStart: '07:00', dayEnd: '20:00', defaultPackageMinutes: 15 });
+    expect(stored).toMatchObject({ dayStart: '07:00', dayEnd: '20:00', defaultPackageMinutes: 30 });
     expect(stored?.onboardingDraft?.firstName).toBe('Testkind');
     // die Lieblingsfarbe wird erst beim Abschluss uebernommen
     expect(stored?.accentColor).toBeNull();

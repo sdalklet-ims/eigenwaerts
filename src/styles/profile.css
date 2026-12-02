@@ -1,0 +1,497 @@
+/* Kennenlernreise (Rahmen) und Tab „Ich“. Setzt tokens.css, base.css, onboarding.css voraus.
+   Keine Verläufe, kaum Schatten, Touch-Ziele mind. 48 px, Symbole + Text. */
+
+/* ---------------------------------------------------------- Kennenlernreise */
+.onb-flow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 1080px;
+  min-height: 100%;
+  margin: 0 auto;
+}
+
+.onb-flow__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.onb-flow__brand {
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-extrabold);
+  letter-spacing: 0.01em;
+}
+
+.onb-flow .onb-shell {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  padding-top: var(--space-2);
+}
+
+.onb-flow .onb-welcome,
+.onb-flow__done {
+  width: min(640px, 100%);
+  margin: var(--space-6) auto 0;
+}
+
+.onb-flow__done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.onb-flow__done .onb-done {
+  width: 100%;
+}
+
+.onb-backup-hint {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-sky);
+  font-size: var(--text-sm);
+}
+
+.onb-resumed {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-butter);
+  font-weight: var(--font-weight-bold);
+}
+
+.onb-notice {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-butter);
+  font-weight: var(--font-weight-semibold);
+}
+
+.onb-notice--warn {
+  background: var(--color-blossom);
+}
+
+.onb-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.onb-optional {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.onb-optional .onb-btn--text {
+  min-height: var(--touch-min);
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.onb-subhead {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.onb-subject-list,
+.onb-questions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.onb-question {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: var(--line-width) dashed var(--color-line);
+}
+
+.onb-question:last-child {
+  border-bottom: 0;
+}
+
+.onb-color-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.onb-color-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: var(--line-width) solid var(--color-line);
+  border-radius: var(--radius-md);
+}
+
+.onb-color-row__name {
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-extrabold);
+}
+
+/* Fachzeile: Smileys und Farben untereinander, solange die Spalte schmal ist */
+.onb-flow .onb-subject__body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container (min-width: 760px) {
+  .onb-flow .onb-subject__body {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+.onb-flow .onb-shell__main {
+  container-type: inline-size;
+}
+
+/* ------------------------------------------------------------- Begrüßung */
+.greeting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  min-width: 0;
+  font-weight: var(--font-weight-bold);
+}
+
+.greeting__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------- Tab „Ich“ */
+.me {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.me__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.me__intro {
+  min-width: 0;
+}
+
+.me__title {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--font-weight-extrabold);
+  line-height: var(--line-height-tight);
+}
+
+.me__hint {
+  margin: var(--space-1) 0 0;
+}
+
+.me__tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 1000px) {
+  .me__tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.me-tile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: 112px;
+  padding: var(--space-4) var(--space-5);
+  border: var(--line-width) solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.me-tile:active {
+  background: var(--accent);
+}
+
+.me-tile__icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--color-sage);
+  font-size: 32px;
+  line-height: 1;
+}
+
+.me-tile--einstellungen .me-tile__icon { background: var(--color-sky); }
+.me-tile--personalisierung .me-tile__icon { background: var(--color-blossom); }
+.me-tile--lernprofil .me-tile__icon { background: var(--color-sage); }
+.me-tile--wochenbuch .me-tile__icon { background: var(--color-butter); }
+.me-tile--entdeckungen .me-tile__icon { background: var(--color-lilac); }
+.me-tile--sicherung .me-tile__icon { background: var(--color-apricot); }
+.me-tile--profil .me-tile__icon { background: var(--accent); }
+
+.me-tile__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.me-tile__title {
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.me-tile__text {
+  font-size: var(--text-sm);
+}
+
+.me-tile--later {
+  border-style: dashed;
+}
+
+/* Sheets unter „Ich“ */
+.me-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.me-pair .onb-number__option {
+  min-width: 60px;
+  min-height: 60px;
+  font-size: var(--text-xl);
+}
+
+.me-minutes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.me-wide {
+  width: 100%;
+}
+
+.me-subjects {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.me-subject {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: var(--line-width) solid var(--color-line);
+  border-radius: var(--radius-md);
+}
+
+.me-subject__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.me-subject__name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.me-subject__short {
+  padding: 0 var(--space-2);
+  border: var(--line-width) solid var(--color-ink);
+  border-radius: 999px;
+  background: var(--color-paper);
+  font-size: var(--text-sm);
+}
+
+.me-subject__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.me-subject--archived {
+  border-style: dashed;
+}
+
+.me-notice__text {
+  margin: 0 0 var(--space-2);
+}
+
+.me-notice__text:last-child {
+  margin-bottom: 0;
+}
+
+.me-message--ok {
+  background: var(--color-sage);
+}
+
+.me-backup-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.me-danger {
+  padding-top: var(--space-3);
+  border-top: var(--line-width) dashed var(--color-line);
+}
+
+.me-warning {
+  background: var(--color-butter);
+}
+
+.me-btn--danger {
+  border: 3px solid var(--color-ink);
+  background: var(--color-blossom);
+}
+
+.me-btn--danger:disabled {
+  opacity: 0.45;
+}
+
+/* Lernprofil */
+.me-history,
+.me-compare {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.me-card {
+  padding: var(--space-3) var(--space-4);
+  border: var(--line-width) solid var(--color-line);
+  border-radius: var(--radius-md);
+}
+
+.me-card__title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.me-answers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.me-answers__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+@media (min-width: 760px) {
+  .me-answers__row {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--space-3);
+  }
+}
+
+.me-answers dt {
+  font-size: var(--text-sm);
+}
+
+.me-answers dd {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+}
+
+.me-compare__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.me-compare__row {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-sky);
+}
+
+.me-compare__question {
+  margin: 0 0 var(--space-2);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.me-compare__cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.me-compare__cols p {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+}
+
+.me-compare__when {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-regular);
+}
+
+.me-compare__note {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .me-tile {
+    transition: none;
+  }
+}

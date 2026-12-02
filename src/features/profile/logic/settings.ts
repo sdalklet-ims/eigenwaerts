@@ -22,6 +22,12 @@ export const SETTINGS_DAY_END = minutesToTime(DEFAULT_DAY_BOUNDS.endMinutes);
 export const MIN_DAY_SPAN_MINUTES = 4 * 60;
 export const MIN_PACKAGE_MINUTES = PLANNING_STEP_MINUTES;
 export const MAX_PACKAGE_MINUTES = 120;
+/**
+ * Vorgabe der Standard-Paketlaenge (= Dauer einer neuen Lernzeit im Kalender). 30 Minuten wie
+ * bisher im Kalender; vorher stand hier 15, das haette nach dem Onboarding still die Dauer
+ * neuer Lernzeiten halbiert (Phase 4, Stufe 2).
+ */
+export const DEFAULT_PACKAGE_MINUTES = 30;
 
 export function defaultSettings(now: IsoDateTime): AppSettings {
   return {
@@ -32,7 +38,7 @@ export function defaultSettings(now: IsoDateTime): AppSettings {
     dataBaseUrl: 'data/',
     dayStart: SETTINGS_DAY_START,
     dayEnd: SETTINGS_DAY_END,
-    defaultPackageMinutes: PLANNING_STEP_MINUTES,
+    defaultPackageMinutes: DEFAULT_PACKAGE_MINUTES,
     reducedMotion: false,
     lastIndexCheckAt: null,
     lastBackupAt: null,

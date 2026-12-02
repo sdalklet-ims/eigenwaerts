@@ -27,6 +27,21 @@ export async function loadDayBounds(db: EigenwaertsDatabase): Promise<DayBounds>
   return boundsFromSettings(await createRepositories(db).settings.get());
 }
 
+/** Vorgabe fuer die Dauer einer neuen Lernzeit (Phase 4: Einstellung „Standard-Paketlänge“). */
+export const DEFAULT_LEARN_MINUTES = 30;
+
+/** Standard-Paketlaenge aus den Einstellungen (Vielfaches von 15, 15–120), sonst 30 Minuten. */
+export function learnMinutesFromSettings(settings: Pick<AppSettings, 'defaultPackageMinutes'> | undefined): number {
+  const m = settings?.defaultPackageMinutes;
+  return typeof m === 'number' && Number.isInteger(m) && m >= 15 && m <= 120 && m % 15 === 0 ? m : DEFAULT_LEARN_MINUTES;
+}
+
+/** Tagesgrenzen und Lernzeit-Vorgabe in einem Lesezugriff. */
+export async function loadCalendarSettings(db: EigenwaertsDatabase): Promise<{ bounds: DayBounds; learnMinutes: number }> {
+  const settings = await createRepositories(db).settings.get();
+  return { bounds: boundsFromSettings(settings), learnMinutes: learnMinutesFromSettings(settings) };
+}
+
 /** Alle Serien sowie konkrete Eintraege und Horte von Montag bis Sonntag. */
 export async function loadWeekData(db: EigenwaertsDatabase, monday: IsoDate): Promise<WeekData> {
   const dates = weekDates(monday);

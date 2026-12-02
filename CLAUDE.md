@@ -105,11 +105,11 @@ Sinne der Vision treffen und dokumentieren.
 - [x] Phase 1 Technische Grundlage (Gerüst, Deploy-Workflow, Modelle, IndexedDB mit Migrationen, Schema+Validierung, Backup, Designsystem, Icons, App-Rahmen mit Navigation; 43 Tests grün)
 - [x] Phase 2 Interaktiver Wochenkalender (Ziehen per Long-Press, Größenänderung, 15-Min-Raster, Hort-Verschachtelung, Kollisionsregeln, Rückgängig, Serien-Ausnahmen; 139 Unit- + 18 Browser-Tests, `npm run test:e2e` lokal, nur Chromium-Emulation)
 - [x] Phase 3 Aufgabenverwaltung (Wochenplan-Update + lokaler JSON-Import, manuelle Aufgaben, Schere, Zeitschätzung, Pakete, Leiste „Noch einzuplanen“, Status, Konflikte; 218 Unit- + 38 Browser-Tests, nur Chromium-Emulation)
-- [ ] Phase 4 Onboarding und Profil
+- [x] Phase 4 Onboarding und Profil (Kennenlernreise mit Zwischenspeicherung, Tab „Ich“: Profil, Einstellungen, Personalisierung, Lernprofil, Datensicherung/Zurückspielen/Löschen, Lieblingsfarbe live, Profilbild nur lokal; 291 Unit- + 60 Browser-Tests, nur Chromium-Emulation)
 - [ ] Phase 5 Klassenarbeiten
 - [ ] Phase 6 Tagesansicht und Reflexion
 - [ ] Phase 7 Wochenbuch und Entwicklung
 - [ ] Phase 8 PWA-Feinschliff, QA, Doku
 
-Offene Punkte: Phase-2/3-Interaktion (inkl. Ziehen aus der Paketleiste, Dateiauswahl, Dialoge) (Long-Press vs. Scrollen, Dialoge, Tastatur) nur im Chromium-Emulator geprüft; Test auf echtem iPad (Safari, Touch-Drag/Scroll-Konflikte) steht aus;
+Offene Punkte: Foto-/Dateiauswahl, Download/Teilen-Menü und Bildschirmtastatur auf iPad-Safari (Phase 4); Phase-2/3-Interaktion (inkl. Ziehen aus der Paketleiste, Dateiauswahl, Dialoge) (Long-Press vs. Scrollen, Dialoge, Tastatur) nur im Chromium-Emulator geprüft; Test auf echtem iPad (Safari, Touch-Drag/Scroll-Konflikte) steht aus;
 GitHub Pages muss in den Repo-Einstellungen auf „GitHub Actions“ als Quelle gestellt werden.

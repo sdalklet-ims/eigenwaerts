@@ -16,7 +16,7 @@ describe('Einstellungs-Validierung (rein)', () => {
   const base = defaultSettings(NOW);
 
   it('Standards passen zum Kalender', () => {
-    expect(base).toMatchObject({ dayStart: '07:00', dayEnd: '20:00', defaultPackageMinutes: 15, accentColor: null });
+    expect(base).toMatchObject({ dayStart: '07:00', dayEnd: '20:00', defaultPackageMinutes: 30, accentColor: null });
     expect(boundsFromSettings(base)).toEqual({ startMinutes: 420, endMinutes: 1200 });
     expect(accentColorVar(base)).toBe('--color-sage');
   });

@@ -42,7 +42,7 @@
 .onb-option:has(.onb-option__input:checked) {
   border-color: var(--color-ink);
   border-width: 3px;
-  background: var(--color-sage);
+  background: var(--accent);
 }
 
 .onb-option:has(.onb-option__input:focus-visible) {
@@ -167,7 +167,7 @@
   width: 32px;
   border-width: 3px;
   border-radius: 999px;
-  background: var(--color-sage);
+  background: var(--accent);
 }
 
 /* Schaltflächen */
@@ -381,7 +381,7 @@
   padding: 0 var(--space-2) 0 var(--space-4);
   border: 3px solid var(--color-ink);
   border-radius: 999px;
-  background: var(--color-sage);
+  background: var(--accent);
   font-weight: var(--font-weight-bold);
 }
 

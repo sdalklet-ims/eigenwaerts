@@ -7,6 +7,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import '../../styles/planner.css';
 import '../../styles/homework.css';
 import type { Id, ImportConflict, IsoDate } from '../../types';
+import { Greeting } from '../profile/ui/Greeting';
 import { useDatabase } from '../../hooks/DatabaseProvider';
 import { isoWeekIdOf, mondayOfWeek } from '../../utils/dates';
 import { WeekHeader } from '../calendar/components';
@@ -148,6 +149,7 @@ export function HomeworkScreen() {
       </h1>
       <div className="hw-screen__top">
         <WeekHeader
+          lead={<Greeting kontext="aufgaben" />}
           weekStartIso={monday}
           onPrevWeek={() => goTo(addDaysIso(monday, -7))}
           onThisWeek={() => goTo(localIsoDate())}

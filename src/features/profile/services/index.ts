@@ -2,3 +2,4 @@
 export * from './profile';
 export * from './subjects';
 export * from './history';
+export * from './reset';
