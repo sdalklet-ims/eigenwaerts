@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "revision": 1,
+  "weekId": "2026-KW50",
+  "startDate": "2026-12-07",
+  "endDate": "2026-12-11",
+  "tasks": [
+    {
+      "id": "2026-KW50-MA-01",
+      "subject": "Mathematik",
+      "material": "Mathebuch",
+      "description": "Übungsseite zur Mathearbeit",
+      "pages": [
+        30,
+        31
+      ],
+      "exercises": [
+        3,
+        4
+      ],
+      "required": true,
+      "dueDate": "2026-12-10"
+    }
+  ],
+  "exams": [
+    {
+      "id": "EX-2026-12-11-MA",
+      "subject": "Mathematik",
+      "date": "2026-12-11",
+      "time": null,
+      "title": "Mathearbeit",
+      "topics": [
+        "Einmaleins",
+        "Division mit Rest"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "EX-2026-12-16-DE",
+      "subject": "Deutsch",
+      "date": "2026-12-16",
+      "time": null,
+      "title": "Diktat",
+      "topics": [
+        "Wörter mit ie"
+      ],
+      "notes": null
+    }
+  ],
+  "announcements": [
+    "Am Freitag ist Vorlesetag.",
+    {
+      "id": "2026-KW50-INFO-01",
+      "title": "Ausflug",
+      "text": "Bitte warme Kleidung mitbringen.",
+      "date": "2026-12-09"
+    }
+  ]
+}

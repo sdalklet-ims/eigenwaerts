@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eigenwaerts.local/schemas/index.schema.json",
+  "title": "eigenwärts. Wochenplan-Index",
+  "description": "Liste aller veröffentlichten Wochenpläne (public/data/index.json).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "weeks"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": 1 },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "weeks": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["weekId", "file", "revision", "updatedAt"],
+        "properties": {
+          "weekId": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-KW(0[1-9]|[1-4][0-9]|5[0-3])$"
+          },
+          "file": {
+            "type": "string",
+            "pattern": "^weeks/[0-9]{4}-KW(0[1-9]|[1-4][0-9]|5[0-3])\\.json$"
+          },
+          "revision": { "type": "integer", "minimum": 1 },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  }
+}

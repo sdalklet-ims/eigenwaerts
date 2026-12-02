@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-01T08:00:00Z",
+  "weeks": [
+    {
+      "weekId": "2026-KW49",
+      "file": "weeks/2026-KW49.json",
+      "revision": 2,
+      "updatedAt": "2026-12-01T08:00:00Z"
+    },
+    {
+      "weekId": "2026-KW50",
+      "file": "weeks/2026-KW50.json",
+      "revision": 1,
+      "updatedAt": "2026-12-01T08:00:00Z"
+    }
+  ]
+}

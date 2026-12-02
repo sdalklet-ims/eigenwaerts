@@ -1,0 +1,128 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://eigenwaerts.local/schemas/week.schema.json",
+  "title": "eigenwärts. Wochenplan",
+  "description": "Verbindliches Format eines Wochenplans (public/data/weeks/<JJJJ>-KW<WW>.json). Unbekannte Angaben sind null bzw. leer, nie erfunden.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "revision", "weekId", "startDate", "endDate", "tasks", "exams", "announcements"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": 1 },
+    "revision": { "type": "integer", "minimum": 1 },
+    "weekId": { "$ref": "#/definitions/weekId" },
+    "startDate": { "$ref": "#/definitions/date" },
+    "endDate": { "$ref": "#/definitions/date" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "tasks": {
+      "type": "array",
+      "maxItems": 100,
+      "items": { "$ref": "#/definitions/task" }
+    },
+    "exams": {
+      "type": "array",
+      "maxItems": 30,
+      "items": { "$ref": "#/definitions/exam" }
+    },
+    "announcements": {
+      "type": "array",
+      "maxItems": 50,
+      "items": { "$ref": "#/definitions/announcement" }
+    }
+  },
+  "definitions": {
+    "weekId": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-KW(0[1-9]|[1-4][0-9]|5[0-3])$"
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "format": "date"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+    },
+    "taskId": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-KW(0[1-9]|[1-4][0-9]|5[0-3])-[A-Z]{1,6}-[0-9]{2,3}$"
+    },
+    "examId": {
+      "type": "string",
+      "pattern": "^EX-[0-9]{4}-[0-9]{2}-[0-9]{2}-[A-Z]{1,6}(-[0-9]{1,2})?$"
+    },
+    "shortText": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "subject", "material", "description", "pages", "exercises", "required", "dueDate"],
+      "properties": {
+        "id": { "$ref": "#/definitions/taskId" },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "material": { "type": ["string", "null"], "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 500 },
+        "pages": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 200,
+          "items": { "type": "integer", "minimum": 1, "maximum": 999 }
+        },
+        "exercises": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 100,
+          "items": {
+            "oneOf": [
+              { "type": "string", "minLength": 1, "maxLength": 40 },
+              { "type": "integer", "minimum": 1 }
+            ]
+          }
+        },
+        "required": { "type": "boolean" },
+        "dueDate": {
+          "oneOf": [{ "$ref": "#/definitions/date" }, { "type": "null" }]
+        }
+      }
+    },
+    "exam": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "subject", "date", "time", "title", "topics", "notes"],
+      "properties": {
+        "id": { "$ref": "#/definitions/examId" },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "date": { "$ref": "#/definitions/date" },
+        "time": {
+          "oneOf": [{ "$ref": "#/definitions/time" }, { "type": "null" }]
+        },
+        "title": { "$ref": "#/definitions/shortText" },
+        "topics": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 30,
+          "items": { "$ref": "#/definitions/shortText" }
+        },
+        "notes": { "type": ["string", "null"], "maxLength": 1000 }
+      }
+    },
+    "announcement": {
+      "oneOf": [
+        { "type": "string", "minLength": 1, "maxLength": 1000 },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "text"],
+          "properties": {
+            "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,63}$" },
+            "title": { "$ref": "#/definitions/shortText" },
+            "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+            "date": {
+              "oneOf": [{ "$ref": "#/definitions/date" }, { "type": "null" }]
+            }
+          }
+        }
+      ]
+    }
+  }
+}
