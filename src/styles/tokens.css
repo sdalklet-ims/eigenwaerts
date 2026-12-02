@@ -1,0 +1,69 @@
+/* Design-Tokens für eigenwärts. (nur Custom Properties, keine Regeln) */
+
+:root {
+  /* Farben (fest) */
+  --color-paper: #F8F6F0;        /* Papier, Grundfläche */
+  --color-ink: #343D38;          /* Tusche, Text und Linien */
+  --color-sage: #D5E2CA;         /* Salbeigrün */
+  --color-sky: #CFDFEE;          /* Himmelblau */
+  --color-butter: #F2E3B6;       /* Buttergelb */
+  --color-blossom: #EAD1D7;      /* Kirschblüte */
+  --color-lilac: #DED5EB;        /* Flieder */
+  --color-apricot: #EED5C0;      /* Apricot */
+  --color-done: #61896A;         /* Erledigt */
+
+  /* Lieblingsfarbe des Kindes, Default Salbeigrün, per JS überschreibbar */
+  --accent: var(--color-sage);
+
+  /* Semantische Farben */
+  --color-bg: var(--color-paper);
+  --color-text: var(--color-ink);
+  --color-line: rgb(52 61 56 / 25%);
+  --color-focus: var(--color-ink);
+
+  /* Linien */
+  --line-width: 1.5px;
+
+  /* Radien (dezent) */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+
+  /* Abstände, 4er-Skala */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Schrift */
+  --font-family: 'Nunito', system-ui, sans-serif;
+  --font-weight-regular: 400;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+
+  /* Schriftgrößen, Basis 18px, kindgerecht */
+  --text-sm: 16px;
+  --text-base: 18px;
+  --text-lg: 20px;
+  --text-xl: 24px;
+  --text-2xl: 30px;
+  --text-3xl: 36px;
+  --line-height-tight: 1.2;
+  --line-height-base: 1.5;
+
+  /* Bedienung */
+  --touch-min: 48px;             /* Mindestgröße für Touch-Flächen */
+
+  /* Schatten (minimal) */
+  --shadow-soft: 0 1px 2px rgb(52 61 56 / 8%);
+
+  /* Bewegung */
+  --duration-fast: 150ms;
+  --ease-standard: ease-out;
+}

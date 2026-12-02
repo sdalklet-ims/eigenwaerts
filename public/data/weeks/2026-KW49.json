@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "revision": 1,
+  "weekId": "2026-KW49",
+  "startDate": "2026-11-30",
+  "endDate": "2026-12-04",
+  "tasks": [
+    {
+      "id": "2026-KW49-MA-01",
+      "subject": "Mathematik",
+      "material": "Mathebuch",
+      "description": "Seiten 24 bis 27 bearbeiten",
+      "pages": [24, 25, 26, 27],
+      "exercises": [],
+      "required": true,
+      "dueDate": null
+    },
+    {
+      "id": "2026-KW49-DE-01",
+      "subject": "Deutsch",
+      "material": "Arbeitsheft",
+      "description": "Seiten 18 und 19 bearbeiten",
+      "pages": [18, 19],
+      "exercises": [],
+      "required": true,
+      "dueDate": null
+    },
+    {
+      "id": "2026-KW49-MA-02",
+      "subject": "Mathematik",
+      "material": "Mathebuch",
+      "description": "Freiwillige Knobelaufgabe",
+      "pages": [28],
+      "exercises": [],
+      "required": false,
+      "dueDate": null
+    }
+  ],
+  "exams": [
+    {
+      "id": "EX-2026-12-11-MA",
+      "subject": "Mathematik",
+      "date": "2026-12-11",
+      "time": null,
+      "title": "Mathearbeit",
+      "topics": ["Einmaleins", "Division mit Rest"],
+      "notes": ""
+    }
+  ],
+  "announcements": []
+}

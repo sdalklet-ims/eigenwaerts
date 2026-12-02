@@ -10,3 +10,4 @@ playwright-report/
 *.heic
 *.jpeg
 *.jpg
+*.tsbuildinfo
