@@ -70,11 +70,40 @@
   flex: 1 1 auto;
 }
 
-/* Während des Ziehens: kein Scrollen, keine Textauswahl */
-.planner__grid.is-dragging .cal__scroll,
-.planner__grid.is-dragging .cal-col__body,
-.planner__grid.is-dragging .cal-block {
+/* Während des Ziehens: kein Scrollen, keine Textauswahl (Raster und Leiste) */
+.planner__body.is-dragging .cal__scroll,
+.planner__body.is-dragging .cal-col__body,
+.planner__body.is-dragging .cal-block,
+.planner__body.is-dragging .unplanned__body,
+.planner__body.is-dragging .unplanned__groups,
+.planner__body.is-dragging .unplanned__pkg {
   touch-action: none;
+}
+
+/* Raster und Leiste „Noch einzuplanen“: quer nebeneinander, hochkant übereinander */
+.planner__body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  gap: var(--space-3);
+}
+
+.planner__body > .planner__grid {
+  min-width: 0;
+}
+
+@media (orientation: portrait) {
+  .planner__body {
+    flex-direction: column;
+  }
+}
+
+/* Dezente Fortschrittszeile unter dem Wochenkopf */
+.planner__progress {
+  flex: 1 1 100%;
+  order: 3;
+  margin-top: calc(-1 * var(--space-2));
 }
 
 /* Planungshinweis im Tageskopf: dezent, nicht blockierend */

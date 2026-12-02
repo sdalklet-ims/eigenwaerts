@@ -130,7 +130,7 @@ export function DayColumn({
             onTap={onBlockTap}
           />
         ))}
-        {selected && selected.block.id !== sourceId && (
+        {selected && selected.block.id !== sourceId && selected.block.resizable !== false && (
           <ResizeHandles id={selected.block.id} title={selected.block.title} placement={selected.placement} />
         )}
         {overlay}

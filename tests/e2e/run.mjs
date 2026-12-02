@@ -1,5 +1,6 @@
 // Startet die gebaute App mit `vite preview` und fuehrt die Browser-Tests aus.
 // Aufruf: npm run test:e2e   (baut vorher mit npm run build)
+// Nur ein Teil: E2E_ONLY=calendar|homework; Screenshots: E2E_SHOTS=<Ordner>
 // Nur lokal: Playwright wird global erwartet (require('playwright')), nur Chromium.
 // Bewusst NICHT Teil der GitHub-Action (dort sind keine Browser garantiert).
 
@@ -50,8 +51,15 @@ let failed = 0;
 try {
   await waitForServer(BASE_URL);
   process.env.E2E_BASE_URL = BASE_URL;
-  const { runCalendarTests } = await import('./calendar.e2e.mjs');
-  failed = await runCalendarTests(BASE_URL);
+  const only = process.env.E2E_ONLY ?? '';
+  if (!only || only === 'calendar') {
+    const { runCalendarTests } = await import('./calendar.e2e.mjs');
+    failed += await runCalendarTests(BASE_URL);
+  }
+  if (!only || only === 'homework') {
+    const { runHomeworkTests } = await import('./homework.e2e.mjs');
+    failed += await runHomeworkTests(BASE_URL);
+  }
 } catch (error) {
   console.error(error);
   console.error(serverLog);

@@ -7,7 +7,7 @@ import type { Id, IsoDate } from '../../../types';
 import type { EigenwaertsDatabase } from '../../../storage';
 import { DEFAULT_DAY_BOUNDS, UndoStack, mondayOf, type Clock, type DayBounds, type IdFactory } from '../logic';
 import { addDaysIso } from '../components/format';
-import { loadDayBounds, loadWeekData, persistChanges } from './persistence';
+import { StepConflictError, diffPackageSnapshots, loadDayBounds, loadWeekData, persistChanges, readPackageSnapshot } from './persistence';
 import {
   planCreate,
   planRemove,
@@ -37,13 +37,26 @@ export interface CalendarState {
   canRedo: boolean;
   undoLabel: string | null;
   redoLabel: string | null;
+  /** Zaehlt jede gespeicherte Aenderung (auch Paket-Schritte), damit Ansichten neu laden. */
+  revision: number;
 }
+
+/** Ergebnis von Rueckgaengig/Wiederholen. */
+export type HistoryOutcome = { ok: true; label: string } | { ok: false; message: string } | null;
+
+export const HISTORY_CONFLICT_MESSAGE =
+  'Das lässt sich nicht mehr rückgängig machen, weil du an dem Paket inzwischen weitergemacht hast. Alles andere bleibt, wie es ist.';
 
 export interface ControllerOptions {
   clock: Clock;
   makeId: IdFactory;
   /** Heutiges Datum (lokal) als JJJJ-MM-TT. */
   today: () => IsoDate;
+  /**
+   * Nach jeder gespeicherten Aenderung (auch Rueckgaengig/Wiederholen), noch vor dem
+   * Neuladen – z. B. Pakete mit dem Kalender abgleichen (syncPackagesWithCalendar).
+   */
+  afterPersist?: () => Promise<unknown>;
 }
 
 /** Lokales Datum als JJJJ-MM-TT (nicht UTC, damit „heute“ abends stimmt). */
@@ -78,6 +91,7 @@ export class CalendarController {
       canRedo: false,
       undoLabel: null,
       redoLabel: null,
+      revision: 0,
     };
   }
 
@@ -180,6 +194,17 @@ export class CalendarController {
     });
   }
 
+  /** Abgleich nach dem Speichern; Fehler dabei verhindern nie das Neuladen. */
+  private async settle(): Promise<void> {
+    try {
+      await this.options.afterPersist?.();
+    } catch {
+      // Abgleich ist ein Sicherheitsnetz; er wird beim naechsten Schritt wiederholt.
+    }
+    this.set({ revision: this.state.revision + 1 });
+    await this.reload();
+  }
+
   /** Speichert einen geprueften Schritt sofort. false, wenn das Speichern scheiterte. */
   commit(step: PlanStep): Promise<boolean> {
     return this.enqueue(async () => {
@@ -189,41 +214,104 @@ export class CalendarController {
         return false;
       }
       this.history = this.history.push({ step });
-      await this.reload();
+      await this.settle();
       return true;
     });
   }
 
-  /** Macht den letzten Schritt rueckgaengig; liefert dessen Beschreibung. */
-  undo(): Promise<string | null> {
+  /**
+   * Paket-Schritt ueber einen Dienst (schedulePackage, cutPackage, …): Vorher/Nachher-
+   * Schnappschuss aller Pakete und Kalendereintraege; der Unterschied wird ein normaler
+   * Planungsschritt im Verlauf (rueckgaengig zu machen wie jeder Kalenderschritt).
+   * history: false = nur speichern und neu laden (z. B. Status, Import).
+   */
+  record<R>(
+    label: string | ((result: R) => string),
+    work: () => Promise<R>,
+    options: { history?: boolean; isOk?: (result: R) => boolean } = {},
+  ): Promise<R> {
     return this.enqueue(async () => {
-      const step = this.history.present.step;
-      if (!this.history.canUndo || !step) return null;
+      const keep = options.history !== false;
+      const before = keep ? await readPackageSnapshot(this.db) : null;
+      const result = await work();
+      const ok = options.isOk ? options.isOk(result) : true;
+      if (!ok) return result;
       try {
-        await persistChanges(this.db, step.changes, 'backward');
+        await this.options.afterPersist?.();
       } catch {
-        return null;
+        // siehe settle()
       }
-      this.history = this.history.undo();
+      if (before) {
+        const changes = diffPackageSnapshots(before, await readPackageSnapshot(this.db));
+        if (changes.length > 0) {
+          const text = typeof label === 'function' ? label(result) : label;
+          this.history = this.history.push({ step: { label: text, changes } });
+        }
+      }
+      this.set({ revision: this.state.revision + 1 });
       await this.reload();
-      return step.label;
+      return result;
     });
   }
 
-  redo(): Promise<string | null> {
-    return this.enqueue(async () => {
-      if (!this.history.canRedo) return null;
-      const next = this.history.redo();
-      const step = next.present.step;
-      if (!step) return null;
-      try {
-        await persistChanges(this.db, step.changes, 'forward');
-      } catch {
-        return null;
-      }
-      this.history = next;
-      await this.reload();
-      return step.label;
-    });
+  /** Arbeit ohne Verlauf (z. B. Wochenplan-Import): reiht ein, gleicht ab, laedt neu. */
+  run<R>(work: () => Promise<R>): Promise<R> {
+    return this.record('', work, { history: false });
   }
+
+  private async applyHistory(direction: 'backward' | 'forward'): Promise<HistoryOutcome> {
+    const next = direction === 'backward' ? this.history.undo() : this.history.redo();
+    const step = direction === 'backward' ? this.history.present.step : next.present.step;
+    const possible = direction === 'backward' ? this.history.canUndo : this.history.canRedo;
+    if (!possible || !step) return null;
+    try {
+      await persistChanges(this.db, step.changes, direction);
+    } catch (error) {
+      if (error instanceof StepConflictError) {
+        // Der Verlauf passt nicht mehr zu den Paketen: lieber neu beginnen als etwas ueberschreiben.
+        this.history = UndoStack.create<HistoryEntry>({ step: null });
+        this.set({});
+        return { ok: false, message: HISTORY_CONFLICT_MESSAGE };
+      }
+      return null;
+    }
+    this.history = next;
+    await this.settle();
+    return { ok: true, label: step.label };
+  }
+
+  /** Macht den letzten Schritt rueckgaengig (mit Begruendung, falls es nicht geht). */
+  undoStep(): Promise<HistoryOutcome> {
+    return this.enqueue(() => this.applyHistory('backward'));
+  }
+
+  redoStep(): Promise<HistoryOutcome> {
+    return this.enqueue(() => this.applyHistory('forward'));
+  }
+
+  /** Macht den letzten Schritt rueckgaengig; liefert dessen Beschreibung. */
+  async undo(): Promise<string | null> {
+    const r = await this.undoStep();
+    return r?.ok ? r.label : null;
+  }
+
+  async redo(): Promise<string | null> {
+    const r = await this.redoStep();
+    return r?.ok ? r.label : null;
+  }
+}
+
+const shared = new WeakMap<EigenwaertsDatabase, CalendarController>();
+
+/**
+ * Ein Controller pro Datenbank und Seite: Woche, Aufgaben und der Rueckgaengig-Verlauf
+ * teilen ihn, damit der Verlauf beim Tab-Wechsel erhalten bleibt.
+ */
+export function sharedCalendarController(db: EigenwaertsDatabase, create: () => CalendarController): CalendarController {
+  let c = shared.get(db);
+  if (!c) {
+    c = create();
+    shared.set(db, c);
+  }
+  return c;
 }

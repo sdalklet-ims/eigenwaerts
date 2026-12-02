@@ -29,6 +29,12 @@ export type GridBlock = {
   symbol?: string;
   /** Verweis auf einen Block desselben Tages (z. B. Aufgabe im Hort). */
   parentId?: string | null;
+  /** Paket-Eintrag (Phase 3): ID des Pakets. Status kommt vom Paket. */
+  packageId?: string;
+  /** false: keine Griffe zur Größenänderung (Paket-Dauer = Schätzung, im Sheet änderbar). */
+  resizable?: boolean;
+  /** Häkchen zeichnen (nur direkt nach dem Abhaken), sonst statisch. */
+  animateDone?: boolean;
 };
 
 export type GridDayIndex = GridBlock['dayIndex'];

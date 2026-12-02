@@ -3,10 +3,20 @@
 // leere Flaeche/„Neuer Eintrag“ → Anlegen-Sheet. Alles wird sofort gespeichert und
 // ist rueckgaengig zu machen. Rueckfragen statt automatischer Umplanung.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import '../../styles/calendar.css';
 import '../../styles/planner.css';
-import type { Id, IsoDate } from '../../types';
+import type { CalendarEvent, Id, IsoDate, PackageStatus } from '../../types';
+import { useDatabase } from '../../hooks/DatabaseProvider';
+import { isoWeekIdOf } from '../../utils/dates';
+import { ProgressLine } from '../homework/components/StatusNotices';
+import { ESTIMATE_MESSAGES, planPackageEventChange, planPackagePlacement, weekRequiredText, type SchedulingPlan } from '../homework/logic';
+import { homeworkActions } from '../homework/state/actions';
+import { useHomeworkWeek } from '../homework/state/data';
+import { packageFlow, type PackageFlow } from '../homework/state/flow';
+import { progressSymbol, type PackageInfo } from '../homework/state/view';
+import { PackageSheet } from '../homework/ui/PackageSheet';
+import { UnscheduledPanel } from '../homework/ui/UnscheduledPanel';
 import { WeekGrid, WeekHeader } from './components';
 import { WEEKDAYS_LONG, formatDayMonth } from './components/format';
 import { symbolFor } from './components/kinds';
@@ -15,7 +25,7 @@ import { buildDisplacedPrompt, computeDayLoad, minutesToTime, suggestPlanningHin
 import { useGridGestures, type DragPreview } from './interaction/useGridGestures';
 import { localIsoDate } from './state/controller';
 import type { CreateDraft, Plan, SeriesScope } from './state/planner';
-import { toGridBlocks, type ViewEntry } from './state/weekData';
+import { placementItems, toGridBlocks, type ViewEntry } from './state/weekData';
 import { useWeekCalendar } from './useWeekCalendar';
 import { CreateSheet } from './ui/CreateSheet';
 import { EntrySheet, type EntryPatch } from './ui/EntrySheet';
@@ -29,7 +39,33 @@ type SheetState =
   | { type: 'entry'; id: Id; scope?: SeriesScope; message: string | null; intro?: string; displaced?: boolean }
   | { type: 'create'; date: IsoDate; minute: number; message: string | null }
   | { type: 'hint'; date: IsoDate; hint: PlanningHint }
+  | { type: 'package'; packageId: Id; eventId?: Id; intro?: string; displaced?: boolean }
   | null;
+
+const PANEL_PREF_KEY = 'eigenwaerts.nochEinzuplanen';
+
+function readPanelPref(): boolean {
+  try {
+    return window.localStorage.getItem(PANEL_PREF_KEY) !== 'zu';
+  } catch {
+    return true;
+  }
+}
+
+function writePanelPref(open: boolean): void {
+  try {
+    window.localStorage.setItem(PANEL_PREF_KEY, open ? 'auf' : 'zu');
+  } catch {
+    // ohne Speicher: gilt bis zum Neuladen
+  }
+}
+
+/** Ergebnis einer Paket-Pruefung als Vorschau-Status beim Ziehen. */
+function planToPreview(plan: SchedulingPlan): { status: 'ok' | 'confirm' | 'reject'; message: string | null } {
+  if (plan.ok) return { status: 'ok', message: null };
+  if (plan.needsConfirmation) return { status: 'confirm', message: plan.message };
+  return { status: 'reject', message: plan.message };
+}
 
 interface Toast {
   text: string;
@@ -62,7 +98,42 @@ export function WeekPlanner() {
   const [toast, setToast] = useState<Toast | null>(null);
   const toastTimer = useRef<number | null>(null);
 
-  const blocks = useMemo(() => toGridBlocks(view), [view]);
+  const db = useDatabase();
+  const weekId = isoWeekIdOf(state.monday);
+  const { week: hw } = useHomeworkWeek(db, weekId, state.revision);
+  const [panelOpen, setPanelOpen] = useState(readPanelPref);
+  // Pakete, die hier gerade abgehakt wurden: nur deren Häkchen zeichnet sich.
+  const [justDone, setJustDone] = useState<ReadonlySet<Id>>(() => new Set());
+
+  /** Paket zu einem Kalendereintrag (null = kein Paket-Eintrag). */
+  const packageOfEntry = useCallback(
+    (id: Id): { info: PackageInfo; event: CalendarEvent } | null => {
+      const event = view.entries.get(id)?.event ?? null;
+      const ref = event?.packageRef;
+      if (!event || ref?.type !== 'assignmentPackage') return null;
+      const info = hw.info.get(ref.id);
+      return info ? { info, event } : null;
+    },
+    [view, hw.info],
+  );
+
+  const blocks = useMemo(
+    () =>
+      toGridBlocks(view, (e) => {
+        const ref = e.packageRef;
+        if (ref?.type !== 'assignmentPackage') return null;
+        const info = hw.info.get(ref.id);
+        if (!info) return null;
+        return {
+          packageId: info.pkg.id,
+          title: info.title,
+          colorVar: info.colorVar,
+          status: info.pkg.status,
+          ...(justDone.has(info.pkg.id) ? { animateDone: true } : {}),
+        };
+      }),
+    [view, hw.info, justDone],
+  );
   const weekdays = useMemo(() => view.dates.slice(0, 5), [view.dates]);
   const todayIso = localIsoDate();
 
@@ -83,6 +154,23 @@ export function WeekPlanner() {
     choice?.resolve(value);
     setChoice(null);
   };
+
+  const actions = useMemo(() => homeworkActions(db, controller), [db, controller]);
+  const flow: PackageFlow = useMemo(() => {
+    const base = packageFlow(actions, ask);
+    return {
+      ...base,
+      setStatus: async (info: PackageInfo, status: PackageStatus) => {
+        setJustDone((set) => {
+          const next = new Set(set);
+          if (status === 'geschafft') next.add(info.pkg.id);
+          else next.delete(info.pkg.id);
+          return next;
+        });
+        return base.setStatus(info, status);
+      },
+    };
+  }, [actions, ask]);
 
   const askScope = useCallback(
     (entry: ViewEntry, action: 'ändern' | 'entfernen') =>
@@ -181,11 +269,56 @@ export function WeekPlanner() {
       evaluate: (id, dayIndex, range) => {
         const date = view.dates[dayIndex];
         if (!date) return { status: 'reject', message: null };
+        const linked = packageOfEntry(id);
+        if (linked) {
+          // Paket-Block: dieselbe Pruefung wie movePackageEvent (Dauer = Schaetzung).
+          const plan = planPackageEventChange(
+            linked.event,
+            { date, startTime: minutesToTime(range.start), existing: placementItems(view), horts: view.horts, bounds },
+            '',
+          );
+          return planToPreview(plan);
+        }
         return controller.preview(id, date, minutesToTime(range.start), minutesToTime(range.end));
+      },
+      getExternal: (packageId) => {
+        const info = hw.info.get(packageId);
+        if (!info) return { message: 'Dieses Paket gibt es nicht mehr.' };
+        if (info.minutes === null) return { message: ESTIMATE_MESSAGES.needed };
+        return { minutes: info.minutes };
+      },
+      evaluateExternal: (packageId, dayIndex, range) => {
+        const date = view.dates[dayIndex];
+        const info = hw.info.get(packageId);
+        if (!date || !info) return { status: 'reject', message: null };
+        // Vorpruefung wie schedulePackage (planPackagePlacement → canPlace), ohne zu speichern.
+        const plan = planPackagePlacement(
+          info.pkg,
+          info.assignment,
+          info.subject,
+          { date, startTime: minutesToTime(range.start), existing: placementItems(view), horts: view.horts, bounds },
+          '',
+          (prefix) => `${prefix}:vorschau`,
+        );
+        return planToPreview(plan);
       },
       onDrop: async (p: DragPreview) => {
         const date = view.dates[p.dayIndex];
         if (!date) return false;
+        if (p.source === 'external') {
+          const info = hw.info.get(p.id);
+          if (!info) return false;
+          const r = await flow.schedule(info, date, minutesToTime(p.startMin));
+          if (r.ok) showToast(`${info.title} ist eingeplant. Mit „Rückgängig“ nimmst du es wieder heraus.`);
+          else if (r.message) showToast(r.message);
+          return r.ok;
+        }
+        const linked = packageOfEntry(p.id);
+        if (linked) {
+          const r = await flow.move(linked.info, date, minutesToTime(p.startMin));
+          if (!r.ok && r.message) showToast(r.message);
+          return r.ok;
+        }
         const r = await applyUpdate(p.id, { date, startTime: minutesToTime(p.startMin), endTime: minutesToTime(p.endMin) });
         if (!r.ok && r.message) showToast(r.message);
         if (r.ok && r.displacedMessage) showToast(r.displacedMessage);
@@ -193,7 +326,9 @@ export function WeekPlanner() {
         return r.ok;
       },
       onReject: (message) => showToast(message ?? 'Hier geht es leider nicht. Such dir gern eine andere Zeit aus.'),
-      onSelect: (id) => setSelectedId(id),
+      onSelect: (id) => {
+        if (view.entries.has(id)) setSelectedId(id);
+      },
     },
     state.status === 'ready' && sheet === null && choice === null,
   );
@@ -202,7 +337,21 @@ export function WeekPlanner() {
   const onBlockTap = (id: string) => {
     if (consumeClick()) return;
     setSelectedId(id);
-    setSheet({ type: 'entry', id, message: null });
+    const linked = packageOfEntry(id);
+    if (linked) setSheet({ type: 'package', packageId: linked.info.pkg.id, eventId: id });
+    else setSheet({ type: 'entry', id, message: null });
+  };
+
+  const openPackage = (packageId: Id) => {
+    if (consumeClick()) return;
+    setSheet({ type: 'package', packageId });
+  };
+
+  const togglePanel = () => {
+    setPanelOpen((open) => {
+      writePanelPref(!open);
+      return !open;
+    });
   };
 
   const onEmptyTap = (dayIndex: GridDayIndex, minute: number) => {
@@ -228,8 +377,20 @@ export function WeekPlanner() {
     if (sheet?.type === 'entry' && sheet.displaced) {
       setDisplacedQueue((q) => ({ ...q, ids: q.ids.filter((x) => x !== sheet.id) }));
     }
+    if (sheet?.type === 'package' && sheet.displaced && sheet.eventId) {
+      const done = sheet.eventId;
+      setDisplacedQueue((q) => ({ ...q, ids: q.ids.filter((x) => x !== done) }));
+    }
     setSheet(null);
   };
+
+  const packageSheet = sheet?.type === 'package' ? sheet : null;
+  const sheetInfo = packageSheet ? hw.info.get(packageSheet.packageId) ?? null : null;
+  const sheetPackageEvent: CalendarEvent | null = (() => {
+    const id = sheetInfo?.pkg.calendarEventId;
+    if (!id) return null;
+    return view.entries.get(id)?.event ?? hw.events.get(id) ?? null;
+  })();
 
   const onSheetApply = async (patch: EntryPatch) => {
     if (!entrySheet) return;
@@ -287,8 +448,11 @@ export function WeekPlanner() {
     }
     const e = view.entries.get(next)!;
     setSelectedId(next);
-    setSheet({ type: 'entry', id: next, message: null, displaced: true, intro: buildDisplacedPrompt(e.title, displacedQueue.change) });
-  }, [idle, displacedQueue, view]);
+    const linked = packageOfEntry(next);
+    const intro = buildDisplacedPrompt(linked?.info.title ?? e.title, displacedQueue.change);
+    if (linked) setSheet({ type: 'package', packageId: linked.info.pkg.id, eventId: next, displaced: true, intro });
+    else setSheet({ type: 'entry', id: next, message: null, displaced: true, intro });
+  }, [idle, displacedQueue, view, packageOfEntry]);
 
   // Escape hebt die Auswahl auf (Tastatur).
   useEffect(() => {
@@ -302,13 +466,15 @@ export function WeekPlanner() {
 
   // --------------------------------------------------------- Rueckgaengig
   const undo = async () => {
-    const label = await controller.undo();
-    if (label) showToast(`↶ Rückgängig: ${label}`);
+    const r = await controller.undoStep();
+    if (r?.ok) showToast(`↶ Rückgängig: ${r.label}`);
+    else if (r) showToast(r.message);
     setSelectedId(null);
   };
   const redo = async () => {
-    const label = await controller.redo();
-    if (label) showToast(`↷ Wiederholt: ${label}`);
+    const r = await controller.redoStep();
+    if (r?.ok) showToast(`↷ Wiederholt: ${r.label}`);
+    else if (r) showToast(r.message);
     setSelectedId(null);
   };
 
@@ -347,10 +513,14 @@ export function WeekPlanner() {
       if (!b) return null;
       p = { ...p, dayIndex: b.dayIndex, startMin: b.startMin, endMin: b.endMin };
     }
-    if (p.dayIndex !== dayIndex) return null;
+    if (p.dayIndex !== dayIndex || p.outside) return null;
     const top = ((p.startMin - bounds.startMinutes) / 60) * PX_PER_HOUR;
     const height = ((p.endMin - p.startMin) / 60) * PX_PER_HOUR;
-    const entry = view.entries.get(p.id);
+    const entry = p.source === 'grid' ? view.entries.get(p.id) : undefined;
+    const ghostInfo = p.source === 'external' ? hw.info.get(p.id) : packageOfEntry(p.id)?.info;
+    const ghostKind = ghostInfo ? 'aufgabe' : (entry?.kind ?? 'sonstiges');
+    const ghostTitle = ghostInfo?.title ?? entry?.title;
+    const ghostSymbol = ghostInfo ? symbolFor('aufgabe') : entry ? symbolFor(entry.kind, entry.collisionClass) : '';
     const stateText =
       p.status === 'ok' ? '✓ Passt' : p.status === 'confirm' ? '❓ Hier ist schon etwas' : '✋ Hier geht es nicht';
     const labelBelow = top < 60;
@@ -358,13 +528,13 @@ export function WeekPlanner() {
       <>
         <div className="cal-target-line" style={{ top }} aria-hidden="true" />
         <div
-          className={`cal-ghost cal-ghost--${p.status} cal-ghost--${p.phase} cal-block--${entry?.kind ?? 'sonstiges'}`}
-          style={{ top, height }}
+          className={`cal-ghost cal-ghost--${p.status} cal-ghost--${p.phase} cal-block--${ghostKind}`}
+          style={{ top, height, ...(ghostInfo ? ({ '--block-color': `var(${ghostInfo.colorVar})` } as CSSProperties) : {}) }}
           aria-hidden="true"
         >
-          {entry && (
+          {ghostTitle && (
             <span className="cal-ghost__title">
-              {symbolFor(entry.kind, entry.collisionClass)} {entry.title}
+              {ghostSymbol} {ghostTitle}
             </span>
           )}
         </div>
@@ -385,7 +555,10 @@ export function WeekPlanner() {
     );
   };
 
-  const sourceId = preview && preview.phase !== 'return' ? preview.id : null;
+  const sourceId = preview && preview.phase !== 'return' && preview.source === 'grid' ? preview.id : null;
+  const draggingPackageId = preview && preview.phase !== 'return' && preview.source === 'external' ? preview.id : null;
+  const showPanel = hw.packageCount > 0 || hw.unscheduledCount > 0;
+  const progressText = hw.packageCount > 0 ? weekRequiredText(hw.progress) : null;
 
   return (
     <section className="planner" aria-labelledby="planner-title">
@@ -408,6 +581,11 @@ export function WeekPlanner() {
             void controller.nextWeek();
           }}
         />
+        {progressText && (
+          <div className="planner__progress" data-progress="">
+            <ProgressLine text={progressText} status={progressSymbol(hw.progress)} />
+          </div>
+        )}
         <div className="planner__tools" role="toolbar" aria-label="Planen">
           <button
             type="button"
@@ -441,9 +619,9 @@ export function WeekPlanner() {
         </p>
       )}
 
+      <div className={`planner__body${showPanel ? ' planner__body--panel' : ''}${showPanel && panelOpen ? ' planner__body--panel-open' : ''}`} ref={rootRef}>
       <div
         className="planner__grid"
-        ref={rootRef}
         data-status={state.status}
         aria-busy={state.status === 'loading'}
       >
@@ -461,6 +639,17 @@ export function WeekPlanner() {
           onBlockTap={onBlockTap}
           onEmptyTap={onEmptyTap}
         />
+      </div>
+      {showPanel && (
+        <UnscheduledPanel
+          groups={hw.unscheduled}
+          count={hw.unscheduledCount}
+          open={panelOpen}
+          onToggle={togglePanel}
+          onOpen={openPackage}
+          draggingId={draggingPackageId}
+        />
+      )}
       </div>
 
       {toast && (
@@ -524,6 +713,20 @@ export function WeekPlanner() {
             </button>
           </div>
         </Sheet>
+      )}
+
+      {packageSheet && sheetInfo && (
+        <PackageSheet
+          key={packageSheet.displaced ? `d-${packageSheet.packageId}` : packageSheet.packageId}
+          info={sheetInfo}
+          event={sheetPackageEvent}
+          bounds={bounds}
+          todayIso={todayIso}
+          flow={flow}
+          intro={packageSheet.intro}
+          doneLabel={packageSheet.displaced ? 'Passt so' : 'Fertig'}
+          onClose={closeSheet}
+        />
       )}
 
       {choice && <ChoiceDialog spec={choice.spec} onAnswer={answer} />}

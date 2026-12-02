@@ -6,6 +6,10 @@
 // ein nicht-passiver touchmove-Listener das Scrollen.
 // Griffe (touch-action: none) ziehen sofort. Maus: Ziehen ab 4 px Bewegung.
 // Antippen bleibt ein normaler Klick (Detail-Sheet); nach einer Geste wird der Klick verschluckt.
+//
+// Externe Quellen (Phase 3): Elemente mit data-package-drag (Leiste „Noch einzuplanen“)
+// werden genauso aufgenommen (Touch: langes Druecken, Maus: ab 4 px) und ins Raster
+// gezogen. Zielzeit und Pruefung wie beim Verschieben; ausserhalb des Rasters = Abbruch.
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { DayBounds, MinuteRange } from '../logic';
@@ -19,6 +23,8 @@ const AUTOSCROLL_EDGE_PX = 56;
 const AUTOSCROLL_STEP_PX = 10;
 const CLICK_SUPPRESS_MS = 600;
 const RETURN_MS = 220;
+/** Aus der Leiste ins Raster: Rand-Scrollen erst nach kurzem Verweilen (sonst scrollt schon das Hineinziehen). */
+const EXTERNAL_SCROLL_DELAY_MS = 350;
 
 export interface BlockOrigin {
   dayIndex: number;
@@ -36,6 +42,10 @@ export interface DragPreview {
   message: string | null;
   /** drag: Finger unten; pending: Rueckfrage laeuft; return: springt zurueck. */
   phase: 'drag' | 'pending' | 'return';
+  /** grid: Block im Raster; external: Paket aus der Leiste (id = Paket-ID). */
+  source: 'grid' | 'external';
+  /** Nur external: Finger liegt ueber keinem Tag (keine Vorschau, Loslassen bricht ab). */
+  outside?: boolean;
 }
 
 export interface GestureCallbacks {
@@ -45,6 +55,10 @@ export interface GestureCallbacks {
   onDrop(preview: DragPreview): Promise<boolean>;
   onReject(message: string | null): void;
   onSelect(id: string): void;
+  /** Externe Quelle: Dauer in Minuten oder eine freundliche Absage (z. B. noch keine Schaetzung). */
+  getExternal?(id: string): { minutes: number } | { message: string };
+  /** Externe Quelle: Pruefung waehrend des Ziehens. */
+  evaluateExternal?(id: string, dayIndex: number, range: MinuteRange): { status: PreviewStatus; message: string | null };
 }
 
 interface Gesture {
@@ -62,6 +76,9 @@ interface Gesture {
   origin: BlockOrigin;
   grabOffsetMin: number;
   preview: DragPreview | null;
+  source: 'grid' | 'external';
+  /** external: seit wann der Finger ueber dem Raster ist (Rand-Scrollen erst nach kurzem Verweilen). */
+  enteredAt: number | null;
 }
 
 export interface GridGeometry {
@@ -90,6 +107,7 @@ export function useGridGestures(
   const geo = useRef(geometry);
   geo.current = geometry;
   const autoScroll = useRef<number | null>(null);
+  const externalBegin = useRef<(() => void) | null>(null);
 
   const consumeClick = useCallback(() => performance.now() < suppressUntil.current, []);
 
@@ -122,6 +140,27 @@ export function useGridGestures(
       const origin: MinuteRange = { start: g.origin.startMin, end: g.origin.endMin };
       let dayIndex = g.origin.dayIndex;
       let range: MinuteRange;
+      if (g.source === 'external') {
+        const body = cols.find((c) => g.lastX >= c.left && g.lastX < c.right);
+        const scrollBox = scroller?.getBoundingClientRect();
+        const overGrid = body && scrollBox && g.lastY >= scrollBox.top && g.lastY <= scrollBox.bottom;
+        if (!body || !overGrid) {
+          g.enteredAt = null;
+          if (g.preview?.outside) return;
+          g.preview = { id: g.id, mode: 'move', dayIndex: -1, startMin: 0, endMin: 0, status: 'reject', message: null, phase: 'drag', source: 'external', outside: true };
+          setPreview(g.preview);
+          return;
+        }
+        if (g.enteredAt === null) g.enteredAt = performance.now();
+        dayIndex = body.dayIndex;
+        range = moveTarget(origin, g.grabOffsetMin, minuteAt(g.lastY, body, pxPerHour, bounds), bounds);
+        const prevExt = g.preview;
+        if (prevExt && !prevExt.outside && prevExt.dayIndex === dayIndex && prevExt.startMin === range.start && prevExt.endMin === range.end) return;
+        const checkExt = cb.current.evaluateExternal?.(g.id, dayIndex, range) ?? { status: 'reject' as const, message: null };
+        g.preview = { id: g.id, mode: 'move', dayIndex, startMin: range.start, endMin: range.end, ...checkExt, phase: 'drag', source: 'external' };
+        setPreview(g.preview);
+        return;
+      }
       if (g.mode === 'move') {
         const col = columnAt(g.lastX, cols);
         if (!col) return;
@@ -135,7 +174,7 @@ export function useGridGestures(
       const prev = g.preview;
       if (prev && prev.dayIndex === dayIndex && prev.startMin === range.start && prev.endMin === range.end) return;
       const check = cb.current.evaluate(g.id, dayIndex, range);
-      g.preview = { id: g.id, mode: g.mode, dayIndex, startMin: range.start, endMin: range.end, ...check, phase: 'drag' };
+      g.preview = { id: g.id, mode: g.mode, dayIndex, startMin: range.start, endMin: range.end, ...check, phase: 'drag', source: 'grid' };
       setPreview(g.preview);
     };
 
@@ -144,6 +183,15 @@ export function useGridGestures(
       const g = gestureRef.current;
       if (!g || !g.active || !scroller) return;
       const r = scroller.getBoundingClientRect();
+      const outsideGrid = g.lastY > r.bottom || g.lastY < r.top || g.lastX < r.left || g.lastX > r.right;
+      if (g.source === 'external') {
+        if (outsideGrid) return;
+        if (g.enteredAt === null || performance.now() - g.enteredAt < EXTERNAL_SCROLL_DELAY_MS) {
+          // Gerade erst hineingezogen: noch nicht scrollen, aber weiter beobachten.
+          autoScroll.current = requestAnimationFrame(runAutoScroll);
+          return;
+        }
+      }
       let dy = 0;
       if (g.lastY < r.top + AUTOSCROLL_EDGE_PX) dy = -AUTOSCROLL_STEP_PX;
       else if (g.lastY > r.bottom - AUTOSCROLL_EDGE_PX) dy = AUTOSCROLL_STEP_PX;
@@ -165,7 +213,12 @@ export function useGridGestures(
         // Zeiger bereits losgelassen
       }
       root.classList.add('is-dragging');
-      g.preview = { id: g.id, mode: g.mode, dayIndex: g.origin.dayIndex, startMin: g.origin.startMin, endMin: g.origin.endMin, status: 'ok', message: null, phase: 'drag' };
+      if (g.source === 'external') {
+        g.preview = null;
+        update();
+        return;
+      }
+      g.preview = { id: g.id, mode: g.mode, dayIndex: g.origin.dayIndex, startMin: g.origin.startMin, endMin: g.origin.endMin, status: 'ok', message: null, phase: 'drag', source: 'grid' };
       setPreview(g.preview);
       update();
     };
@@ -179,14 +232,21 @@ export function useGridGestures(
     const drop = async (g: Gesture) => {
       const p = g.preview;
       suppressUntil.current = performance.now() + CLICK_SUPPRESS_MS;
-      const unchanged = !p || (p.dayIndex === g.origin.dayIndex && p.startMin === g.origin.startMin && p.endMin === g.origin.endMin);
+      if (g.source === 'external' && (!p || p.outside)) {
+        setPreview(null); // ausserhalb des Kalenders losgelassen: nichts passiert
+        return;
+      }
+      const unchanged = !p || (p.source === 'grid' && p.dayIndex === g.origin.dayIndex && p.startMin === g.origin.startMin && p.endMin === g.origin.endMin);
       if (unchanged) {
         setPreview(null);
         cb.current.onSelect(g.id);
         return;
       }
       if (p.status === 'reject') {
-        finishReturn(p.message, true);
+        if (p.source === 'external') {
+          setPreview(null);
+          cb.current.onReject(p.message);
+        } else finishReturn(p.message, true);
         return;
       }
       const pending: DragPreview = { ...p, phase: 'pending' };
@@ -199,7 +259,9 @@ export function useGridGestures(
       }
       if (ok) {
         setPreview(null);
-        cb.current.onSelect(p.id);
+        if (p.source === 'grid') cb.current.onSelect(p.id);
+      } else if (p.source === 'external') {
+        setPreview(null);
       } else {
         finishReturn(null, false);
       }
@@ -213,7 +275,10 @@ export function useGridGestures(
       if (!g.active) {
         const dist = Math.hypot(e.clientX - g.startX, e.clientY - g.startY);
         if (g.pointerType === 'mouse') {
-          if (dist > MOUSE_START_PX) activate();
+          if (dist > MOUSE_START_PX) {
+            if (g.source === 'external') externalBegin.current?.();
+            else activate();
+          }
         } else if (dist > MOVE_TOLERANCE_PX) {
           clear(); // Wischen: der Browser scrollt
         }
@@ -243,6 +308,11 @@ export function useGridGestures(
       if (gestureRef.current) return; // zweiter Finger: ignorieren
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       const target = e.target as Element | null;
+      const external = target?.closest<HTMLElement>('[data-package-drag]');
+      if (external) {
+        startExternal(e, external);
+        return;
+      }
       const handle = target?.closest<HTMLElement>('[data-resize-handle]');
       const block = handle ?? target?.closest<HTMLElement>('[data-block-id]');
       const id = block?.dataset.blockId;
@@ -269,6 +339,8 @@ export function useGridGestures(
         origin,
         grabOffsetMin,
         preview: null,
+        source: 'grid',
+        enteredAt: null,
       };
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
@@ -281,12 +353,63 @@ export function useGridGestures(
       }
     };
 
+    /** Paket aus der Leiste: wie ein Block ohne Ursprung im Raster (Dauer = Schaetzung). */
+    function startExternal(e: PointerEvent, el: HTMLElement) {
+      const id = el.dataset.packageDrag;
+      if (!id) return;
+      const { bounds } = geo.current;
+      gestureRef.current = {
+        pointerId: e.pointerId,
+        pointerType: e.pointerType,
+        id,
+        mode: 'move',
+        element: el,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        active: false,
+        timer: null,
+        origin: { dayIndex: -1, startMin: bounds.startMinutes, endMin: bounds.startMinutes + 15 },
+        grabOffsetMin: 0,
+        preview: null,
+        source: 'external',
+        enteredAt: null,
+      };
+      const begin = () => {
+        const g = gestureRef.current;
+        if (!g || g.source !== 'external') return;
+        const ext = cb.current.getExternal?.(id);
+        if (!ext || 'message' in ext) {
+          clear();
+          suppressUntil.current = performance.now() + CLICK_SUPPRESS_MS;
+          cb.current.onReject(ext && 'message' in ext ? ext.message : null);
+          return;
+        }
+        const b = geo.current.bounds;
+        g.origin = { dayIndex: -1, startMin: b.startMinutes, endMin: b.startMinutes + ext.minutes };
+        // Finger etwa in der oberen Blockhaelfte: die Zielzeit beginnt knapp ueber dem Finger.
+        g.grabOffsetMin = Math.min(15, ext.minutes / 2);
+        activate();
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onCancel);
+      if (e.pointerType === 'mouse') {
+        // Maus: sofort bereit, Ziehen beginnt ab 4 px (siehe onMove → activateMouse).
+        gestureRef.current.timer = null;
+      } else {
+        gestureRef.current.timer = window.setTimeout(begin, LONG_PRESS_MS);
+      }
+      externalBegin.current = begin;
+    }
+
     // Nicht passiv: nur so laesst sich das Scrollen waehrend des Ziehens unterbinden.
     const onTouchMove = (e: TouchEvent) => {
       if (gestureRef.current?.active && e.cancelable) e.preventDefault();
     };
     const onContextMenu = (e: Event) => {
-      if ((e.target as Element | null)?.closest('[data-block-id]')) e.preventDefault();
+      if ((e.target as Element | null)?.closest('[data-block-id], [data-package-drag]')) e.preventDefault();
     };
 
     root.addEventListener('pointerdown', onDown);
