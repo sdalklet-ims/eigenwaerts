@@ -83,7 +83,8 @@ export async function loadHomeworkWeek(db: EigenwaertsDatabase, weekId: WeekId):
     packageCount: count(groups),
     progress,
     conflicts,
-    otherConflicts: open.length - conflicts.length,
+    // Nur Aufgaben-Konflikte anderer Wochen; Konflikte zu Klassenarbeiten stehen unter „Arbeiten“.
+    otherConflicts: open.filter((c) => c.weekId !== weekId && (c.kind === 'aufgabe-geaendert' || c.kind === 'aufgabe-entfernt')).length,
     info: buildPackageInfo(packages, assignments, subjects),
     events: eventMap,
   };

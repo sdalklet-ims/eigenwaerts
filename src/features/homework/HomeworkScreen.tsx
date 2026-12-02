@@ -225,6 +225,11 @@ export function HomeworkScreen() {
             ))}
           </section>
         )}
+        {week.conflicts.some((c) => c.kind === 'pruefung-geaendert' || c.kind === 'pruefung-entfernt') && (
+          <p className="hw-screen__note" data-exam-conflict-note="">
+            Zu einer Klassenarbeit gibt es eine Änderung. Du findest sie unter „Arbeiten“.
+          </p>
+        )}
         {week.otherConflicts > 0 && taskConflicts.length === 0 && (
           <p className="hw-screen__note">
             {week.otherConflicts === 1

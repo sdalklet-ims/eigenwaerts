@@ -1,7 +1,7 @@
 // Persoenliche Planung: Pakete, die das Kind selbst aus Aufgaben bzw.
 // Klassenarbeiten bildet. Werden von Importen nie veraendert.
 
-import type { BaseRecord, Id, IsoDateTime, PackageStatus, WeekId } from './common';
+import type { BaseRecord, Id, IsoDateTime, PackageStatus, Rating, WeekId } from './common';
 
 /** Raster fuer geplante Minuten. */
 export const PLANNING_STEP_MINUTES = 15;
@@ -39,10 +39,27 @@ export interface ExamLearningPackage extends BaseRecord {
   /** Themen der Arbeit, die dieses Paket behandelt. */
   topics: string[];
   plannedMinutes: number;
+  /**
+   * Zeitschaetzung durch das Kind (Phase 5, additiv, optional – gleiches Muster wie
+   * AssignmentPackage.estimatedAt). null = noch nicht eingeschaetzt; fehlt das Feld
+   * (aeltere Datensaetze), gilt plannedMinutes als eingeschaetzt.
+   */
+  estimatedAt?: IsoDateTime | null;
   status: PackageStatus;
   order: number;
   calendarEventId: Id | null;
   completedAt: IsoDateTime | null;
+  /**
+   * Freiwillige Selbsteinschaetzungen nach Lerneinheiten (Phase 5, additiv, optional).
+   * Nur echte Antworten; Ueberspringen speichert nichts. Kein Test, keine Note.
+   */
+  selfAssessments?: ExamSelfAssessment[];
+}
+
+/** „Wie sicher fühlst du dich jetzt?“ – 😕 = 1, 😐 = 3, 😊 = 5 (siehe profile/logic/rating). */
+export interface ExamSelfAssessment {
+  value: Rating;
+  at: IsoDateTime;
 }
 
 /** Prueft das 15-Minuten-Raster. */

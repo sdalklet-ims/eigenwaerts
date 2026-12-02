@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useUpdatePrompt } from './hooks/useUpdatePrompt';
 import { DatabaseProvider } from './hooks/DatabaseProvider';
 import { WeekPlanner } from './features/calendar/WeekPlanner';
+import { ExamsScreen } from './features/exams/ExamsScreen';
 import { HomeworkScreen } from './features/homework/HomeworkScreen';
 import { StartupWeekCheck } from './features/homework/StartupWeekCheck';
 import { AvatarView } from './features/onboarding/components';
@@ -77,6 +78,8 @@ function AppContent() {
 
 function AppShell() {
   const [tab, setTab] = useState<Tab>('woche');
+  // Aus dem Kalender zu einer Klassenarbeit springen (Tageshinweis/Zeitmarke antippen).
+  const [focusExam, setFocusExam] = useState<string | null>(null);
   const { state } = useProfile();
   const current = TABS.find((t) => t.id === tab)!;
   const p = state.profile;
@@ -84,17 +87,24 @@ function AppShell() {
 
   return (
     <>
-      <main className={`app__main${tab === 'woche' || tab === 'aufgaben' ? ' app__main--fill' : ''}`}>
+      <main className={`app__main${tab === 'woche' || tab === 'aufgaben' || tab === 'arbeiten' ? ' app__main--fill' : ''}`}>
         <StartupWeekCheck />
         {tab === 'woche' ? (
-          <WeekPlanner />
+          <WeekPlanner
+            onOpenExam={(examId) => {
+              setFocusExam(examId);
+              setTab('arbeiten');
+            }}
+          />
         ) : tab === 'aufgaben' ? (
           <HomeworkScreen />
+        ) : tab === 'arbeiten' ? (
+          <ExamsScreen focusExamId={focusExam} />
         ) : tab === 'ich' ? (
           <ProfileScreen />
         ) : (
           <>
-            <Greeting kontext={tab === 'heute' ? 'heute' : 'arbeiten'} />
+            <Greeting kontext="heute" />
             <h1 className="app__title">{current.icon} {current.label}</h1>
             <p className="app__note">
               Dieser Bereich wird in {current.phase} gebaut. Die technische Grundlage steht.
@@ -110,7 +120,10 @@ function AppShell() {
             className="tabbar__item"
             aria-current={t.id === tab ? 'page' : undefined}
             data-tab={t.id}
-            onClick={() => setTab(t.id)}
+            onClick={() => {
+              setFocusExam(null);
+              setTab(t.id);
+            }}
           >
             {t.id === 'ich' && hasPicture ? (
               <span className="tabbar__avatar" aria-hidden="true">

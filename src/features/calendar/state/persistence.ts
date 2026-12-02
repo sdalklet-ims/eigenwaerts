@@ -1,7 +1,8 @@
 // Lesen und Schreiben der Kalenderdaten in IndexedDB.
 
-import type { AppSettings, AssignmentPackage, CalendarEvent, Id, IsoDate } from '../../../types';
+import type { AppSettings, AssignmentPackage, CalendarEvent, ExamLearningPackage, Id, IsoDate, PackageStatus } from '../../../types';
 import { createRepositories, type EigenwaertsDatabase } from '../../../storage';
+import { examMarkPlacements } from '../../exams/logic/calendar';
 import { DEFAULT_DAY_BOUNDS, isOnGrid, makeDayBounds, weekDates, type DayBounds } from '../logic';
 import type { Change, Direction, WeekData } from './weekData';
 
@@ -42,18 +43,22 @@ export async function loadCalendarSettings(db: EigenwaertsDatabase): Promise<{ b
   return { bounds: boundsFromSettings(settings), learnMinutes: learnMinutesFromSettings(settings) };
 }
 
-/** Alle Serien sowie konkrete Eintraege und Horte von Montag bis Sonntag. */
+/**
+ * Alle Serien sowie konkrete Eintraege und Horte von Montag bis Sonntag, dazu die
+ * Zeitmarken (Startfelder) der Klassenarbeiten mit Uhrzeit in dieser Woche.
+ */
 export async function loadWeekData(db: EigenwaertsDatabase, monday: IsoDate): Promise<WeekData> {
   const dates = weekDates(monday);
   const from = dates[0] ?? monday;
   const to = dates[6] ?? monday;
   const repos = createRepositories(db);
-  const [series, events, horts] = await Promise.all([
+  const [series, events, horts, exams] = await Promise.all([
     repos.recurringEvents.list(),
     repos.calendarEvents.listByDateRange(from, to),
     repos.hortContainers.listByDateRange(from, to),
+    db.getAllFromIndex('exams', 'byDate', IDBKeyRange.bound(from, to)),
   ]);
-  return { monday: from, series, events, horts };
+  return { monday: from, series, events, horts, marks: examMarkPlacements(exams) };
 }
 
 /**
@@ -68,7 +73,13 @@ export class StepConflictError extends Error {
   }
 }
 
-type PackageChange = Extract<Change, { store: 'assignmentPackages' }>;
+type PackageChange = Extract<Change, { store: 'assignmentPackages' | 'examLearningPackages' }>;
+
+/** Was beide Paketarten gemeinsam haben (Hausaufgabenpakete und Lernpakete). */
+interface PackageLike {
+  status: PackageStatus;
+  calendarEventId: Id | null;
+}
 
 function sameJson(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
@@ -80,11 +91,11 @@ function sameJson(a: unknown, b: unknown): boolean {
  * bleibt. Anlegen/Entfernen nur, wenn der gespeicherte Stand noch zum Schritt passt.
  * Liefert den zu schreibenden Datensatz (null = loeschen, undefined = nichts tun).
  */
-export function resolvePackageWrite(
-  change: Pick<PackageChange, 'before' | 'after'>,
+export function resolvePackageWrite<P extends PackageLike>(
+  change: { before: P | null; after: P | null },
   direction: Direction,
-  current: AssignmentPackage | undefined,
-): AssignmentPackage | null | undefined {
+  current: P | undefined,
+): P | null | undefined {
   const expected = direction === 'forward' ? change.before : change.after;
   const target = direction === 'forward' ? change.after : change.before;
   if (expected === null) {
@@ -103,27 +114,36 @@ export function resolvePackageWrite(
     }
     return null;
   }
-  const next: Record<string, unknown> = { ...current };
+  const next: Record<string, unknown> = { ...(current as unknown as Record<string, unknown>) };
   const keys = new Set([...Object.keys(expected), ...Object.keys(target)]);
   for (const key of keys) {
     const from = (expected as unknown as Record<string, unknown>)[key];
     const to = (target as unknown as Record<string, unknown>)[key];
     if (!sameJson(from, to)) next[key] = to;
   }
-  return next as unknown as AssignmentPackage;
+  return next as unknown as P;
+}
+
+function isPackageChange(c: Change): c is PackageChange {
+  return c.store === 'assignmentPackages' || c.store === 'examLearningPackages';
 }
 
 /** Schreibt einen Schritt (vorwaerts) oder macht ihn rueckgaengig – alles in einer Transaktion. */
 export async function persistChanges(db: EigenwaertsDatabase, changes: readonly Change[], direction: Direction): Promise<void> {
   const ordered = direction === 'forward' ? changes : [...changes].reverse();
-  const tx = db.transaction(['calendarEvents', 'hortContainers', 'recurringEvents', 'assignmentPackages'], 'readwrite');
+  const tx = db.transaction(['calendarEvents', 'hortContainers', 'recurringEvents', 'assignmentPackages', 'examLearningPackages'], 'readwrite');
   // Pakete zuerst lesen und pruefen; bei einem Widerspruch wird nichts geschrieben.
-  const packageWrites = new Map<PackageChange, AssignmentPackage | null | undefined>();
+  const packageWrites = new Map<PackageChange, AssignmentPackage | ExamLearningPackage | null | undefined>();
   try {
     for (const c of ordered) {
-      if (c.store !== 'assignmentPackages') continue;
-      const current = await tx.objectStore('assignmentPackages').get(c.id);
-      packageWrites.set(c, resolvePackageWrite(c, direction, current));
+      if (!isPackageChange(c)) continue;
+      if (c.store === 'assignmentPackages') {
+        const current = await tx.objectStore('assignmentPackages').get(c.id);
+        packageWrites.set(c, resolvePackageWrite(c, direction, current));
+      } else {
+        const current = await tx.objectStore('examLearningPackages').get(c.id);
+        packageWrites.set(c, resolvePackageWrite(c, direction, current));
+      }
     }
   } catch (error) {
     tx.abort();
@@ -149,9 +169,15 @@ export async function persistChanges(db: EigenwaertsDatabase, changes: readonly 
         break;
       }
       case 'assignmentPackages': {
-        const value = packageWrites.get(c);
+        const value = packageWrites.get(c) as AssignmentPackage | null | undefined;
         if (value === undefined) break;
         ops.push(value ? tx.objectStore('assignmentPackages').put(value) : tx.objectStore('assignmentPackages').delete(c.id));
+        break;
+      }
+      case 'examLearningPackages': {
+        const value = packageWrites.get(c) as ExamLearningPackage | null | undefined;
+        if (value === undefined) break;
+        ops.push(value ? tx.objectStore('examLearningPackages').put(value) : tx.objectStore('examLearningPackages').delete(c.id));
         break;
       }
     }
@@ -159,19 +185,29 @@ export async function persistChanges(db: EigenwaertsDatabase, changes: readonly 
   await Promise.all([...ops, tx.done]);
 }
 
-/** Alle Pakete und Kalendereintraege (fuer Vorher/Nachher-Schnappschuesse von Paket-Schritten). */
-export async function readPackageSnapshot(db: EigenwaertsDatabase): Promise<{ packages: AssignmentPackage[]; events: CalendarEvent[] }> {
-  const tx = db.transaction(['assignmentPackages', 'calendarEvents'], 'readonly');
-  const [packages, events] = await Promise.all([tx.objectStore('assignmentPackages').getAll(), tx.objectStore('calendarEvents').getAll()]);
+export interface PackageSnapshot {
+  packages: readonly AssignmentPackage[];
+  events: readonly CalendarEvent[];
+  /** Lernpakete der Klassenarbeiten (Phase 5); fehlt = nicht betrachtet. */
+  examPackages?: readonly ExamLearningPackage[];
+}
+
+/** Alle Pakete (beider Arten) und Kalendereintraege (fuer Vorher/Nachher-Schnappschuesse von Paket-Schritten). */
+export async function readPackageSnapshot(
+  db: EigenwaertsDatabase,
+): Promise<{ packages: AssignmentPackage[]; events: CalendarEvent[]; examPackages: ExamLearningPackage[] }> {
+  const tx = db.transaction(['assignmentPackages', 'calendarEvents', 'examLearningPackages'], 'readonly');
+  const [packages, events, examPackages] = await Promise.all([
+    tx.objectStore('assignmentPackages').getAll(),
+    tx.objectStore('calendarEvents').getAll(),
+    tx.objectStore('examLearningPackages').getAll(),
+  ]);
   await tx.done;
-  return { packages, events };
+  return { packages, events, examPackages };
 }
 
 /** Unterschied zweier Schnappschuesse als Aenderungsliste (nur geaenderte Datensaetze). */
-export function diffPackageSnapshots(
-  before: { packages: readonly AssignmentPackage[]; events: readonly CalendarEvent[] },
-  after: { packages: readonly AssignmentPackage[]; events: readonly CalendarEvent[] },
-): Change[] {
+export function diffPackageSnapshots(before: PackageSnapshot, after: PackageSnapshot): Change[] {
   const changes: Change[] = [];
   const diff = <T extends { id: Id }>(a: readonly T[], b: readonly T[], push: (id: Id, x: T | null, y: T | null) => void) => {
     const am = new Map(a.map((x) => [x.id, x]));
@@ -184,5 +220,8 @@ export function diffPackageSnapshots(
   };
   diff(before.events, after.events, (id, x, y) => changes.push({ store: 'calendarEvents', id, before: x, after: y }));
   diff(before.packages, after.packages, (id, x, y) => changes.push({ store: 'assignmentPackages', id, before: x, after: y }));
+  if (before.examPackages && after.examPackages) {
+    diff(before.examPackages, after.examPackages, (id, x, y) => changes.push({ store: 'examLearningPackages', id, before: x, after: y }));
+  }
   return changes;
 }

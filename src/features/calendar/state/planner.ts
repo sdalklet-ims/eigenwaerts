@@ -33,6 +33,7 @@ import {
   type PlacementItem,
   type PlacementResult,
 } from '../logic';
+import { checkExamMarks } from './examMarks';
 import { placementItems, withHortAssignments, type Change, type PlanStep, type ViewEntry, type WeekData, type WeekView } from './weekData';
 
 export interface PlanContext {
@@ -180,7 +181,7 @@ export function planUpdate(snapshot: CalendarSnapshot, req: UpdateRequest, ctx: 
     const res = resizeOrMoveHort(oldHort, req.startTime, req.endTime, view.events, { clock: ctx.clock, dayBounds: ctx.bounds });
     if (!res.ok) return rejected(res.message);
     const candidate: HortContainer = { ...oldHort, date: req.date, startTime: req.startTime, endTime: req.endTime };
-    const place = canPlace(candidate, items, ctx.bounds);
+    const place = canPlace(candidate, items, ctx.bounds); // Hort darf Zeitmarken enthalten
     if (!place.ok) return rejected(place.message, place.conflictWithIds);
     const displacedIds =
       req.date === oldHort.date ? res.displacedEventIds : tasksOfHort(oldHort, view.events).map((t) => t.id);
@@ -211,7 +212,7 @@ export function planUpdate(snapshot: CalendarSnapshot, req: UpdateRequest, ctx: 
   const event = entry.event;
   if (!event) return rejected('Diesen Eintrag gibt es nicht mehr.');
   const candidate: CalendarEvent = { ...event, date: req.date, startTime: req.startTime, endTime: req.endTime, title };
-  const place = canPlace(candidate, items, ctx.bounds);
+  const place = checkExamMarks(canPlace(candidate, items, ctx.bounds), candidate, event.kind, event.collisionClass, view.marks);
   if (!place.ok) return rejected(place.message, place.conflictWithIds);
 
   if (entry.series && entry.occurrenceDate) {
@@ -260,7 +261,9 @@ function planSeriesUpdate(
   const occurrences = expandRecurring([next], view.monday, { concreteEvents: [...snapshot.data.events, ...snapshot.data.horts] });
   const isHort = series.kind === 'hort' || series.collisionClass === 'rahmen';
   const candidates: PlacementItem[] = occurrences.map((o) => (isHort ? occurrenceToHort(o) : o));
-  const place = mergePlacement(candidates.map((c) => canPlace(c, others, ctx.bounds)));
+  const place = mergePlacement(
+    candidates.map((c) => checkExamMarks(canPlace(c, others, ctx.bounds), c, series.kind, series.collisionClass, view.marks)),
+  );
   if (!place.ok) return rejected(place.message, place.conflictWithIds);
 
   let displaced: Displaced | null = null;
@@ -339,7 +342,7 @@ export function planCreate(snapshot: CalendarSnapshot, draft: CreateDraft, ctx: 
       collisionClass,
       title,
     };
-    const place = canPlace(candidate, items, ctx.bounds);
+    const place = checkExamMarks(canPlace(candidate, items, ctx.bounds), candidate, draft.kind, collisionClass, view.marks);
     if (!place.ok) return rejected(place.message, place.conflictWithIds);
     return ready(snapshot, ctx, `${named(title)} eingetragen (jede Woche)`, [
       { store: 'recurringEvents', id: series.id, before: null, after: series },
@@ -380,7 +383,7 @@ export function planCreate(snapshot: CalendarSnapshot, draft: CreateDraft, ctx: 
     hortContainerId: null,
     notes: null,
   };
-  const place = canPlace(event, items, ctx.bounds);
+  const place = checkExamMarks(canPlace(event, items, ctx.bounds), event, draft.kind, collisionClass, view.marks);
   if (!place.ok) return rejected(place.message, place.conflictWithIds);
   return ready(snapshot, ctx, `${named(title)} eingetragen`, [{ store: 'calendarEvents', id: event.id, before: null, after: event }], {
     confirmation: confirmationOf(place),

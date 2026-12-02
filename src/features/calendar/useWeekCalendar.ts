@@ -4,8 +4,8 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { useDatabase } from '../../hooks/DatabaseProvider';
 import { newId } from '../../utils/ids';
-import { syncPackagesWithCalendar } from '../homework/services/calendar';
 import { CalendarController, localIsoDate, sharedCalendarController, type CalendarState } from './state/controller';
+import { syncAllPackagesWithCalendar } from './state/sync';
 
 export function useWeekCalendar(): { state: CalendarState; controller: CalendarController } {
   const db = useDatabase();
@@ -16,7 +16,7 @@ export function useWeekCalendar(): { state: CalendarState; controller: CalendarC
         clock: () => new Date().toISOString(),
         makeId: newId,
         today: () => localIsoDate(),
-        afterPersist: () => syncPackagesWithCalendar(db),
+        afterPersist: () => syncAllPackagesWithCalendar(db),
       }),
   );
   useEffect(() => {

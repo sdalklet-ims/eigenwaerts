@@ -17,7 +17,15 @@ import { useHomeworkWeek } from '../homework/state/data';
 import { packageFlow, type PackageFlow } from '../homework/state/flow';
 import { progressSymbol, type PackageInfo } from '../homework/state/view';
 import { PackageSheet } from '../homework/ui/PackageSheet';
-import { UnscheduledPanel } from '../homework/ui/UnscheduledPanel';
+import { UnscheduledPanel, type UnscheduledExamPanelGroup } from '../homework/ui/UnscheduledPanel';
+import { ExamDayHint, ExamTimeMarker } from '../exams/components';
+import { examWhenLine, formatExamDate, planExamPackageEventChange, planExamPackagePlacement, type ExamCalendarItem } from '../exams/logic';
+import { examActions } from '../exams/state/actions';
+import { useExamPlanning } from '../exams/state/data';
+import { examPackageFlow, type ExamPackageFlow } from '../exams/state/flow';
+import { examColorVar, examPackagesInWeek, examWeekProgressText, type ExamPackageInfo } from '../exams/state/view';
+import { AddPackageSheet } from '../exams/ui/AddPackageSheet';
+import { ExamPackageSheet } from '../exams/ui/ExamPackageSheet';
 import { WeekGrid, WeekHeader } from './components';
 import { WEEKDAYS_LONG, formatDayMonth } from './components/format';
 import { symbolFor } from './components/kinds';
@@ -26,7 +34,7 @@ import { buildDisplacedPrompt, computeDayLoad, minutesToTime, suggestPlanningHin
 import { useGridGestures, type DragPreview } from './interaction/useGridGestures';
 import { localIsoDate } from './state/controller';
 import type { CreateDraft, Plan, SeriesScope } from './state/planner';
-import { placementItems, toGridBlocks, type ViewEntry } from './state/weekData';
+import { packagePlacementItems, placementItems, toGridBlocks, type ViewEntry } from './state/weekData';
 import { useWeekCalendar } from './useWeekCalendar';
 import { CreateSheet } from './ui/CreateSheet';
 import { EntrySheet, type EntryPatch } from './ui/EntrySheet';
@@ -41,6 +49,9 @@ type SheetState =
   | { type: 'create'; date: IsoDate; minute: number; message: string | null }
   | { type: 'hint'; date: IsoDate; hint: PlanningHint }
   | { type: 'package'; packageId: Id; eventId?: Id; intro?: string; displaced?: boolean }
+  | { type: 'exam-package'; packageId: Id; eventId?: Id; intro?: string; displaced?: boolean }
+  | { type: 'exam-add'; examId: Id; intro?: string }
+  | { type: 'exam-info'; item: ExamCalendarItem }
   | null;
 
 const PANEL_PREF_KEY = 'eigenwaerts.nochEinzuplanen';
@@ -61,8 +72,10 @@ function writePanelPref(open: boolean): void {
   }
 }
 
-/** Ergebnis einer Paket-Pruefung als Vorschau-Status beim Ziehen. */
-function planToPreview(plan: SchedulingPlan): { status: 'ok' | 'confirm' | 'reject'; message: string | null } {
+/** Ergebnis einer Paket-Pruefung (Hausaufgaben- oder Lernpaket) als Vorschau-Status beim Ziehen. */
+function planToPreview(
+  plan: SchedulingPlan | { ok: true } | { ok: false; needsConfirmation: boolean; message: string },
+): { status: 'ok' | 'confirm' | 'reject'; message: string | null } {
   if (plan.ok) return { status: 'ok', message: null };
   if (plan.needsConfirmation) return { status: 'confirm', message: plan.message };
   return { status: 'reject', message: plan.message };
@@ -87,7 +100,22 @@ function hintText(hint: PlanningHint, date: IsoDate, todayIso: IsoDate, dayIndex
   return hint.message.replace(/\bheute\b/, `am ${WEEKDAYS_LONG[dayIndex] ?? 'diesem Tag'}`);
 }
 
-export function WeekPlanner() {
+const makePreviewId = (prefix: string) => `${prefix}:vorschau`;
+
+/** Zeitmarke im Raster (nur Startzeit) oder Hinweis im Tageskopf? */
+function examPlacement(item: ExamCalendarItem, startMin: number, endMin: number): 'raster' | 'kopf' {
+  if (item.kind !== 'zeitmarke' || !item.time) return 'kopf';
+  const [h, m] = item.time.split(':').map(Number);
+  const min = (h ?? 0) * 60 + (m ?? 0);
+  return min >= startMin && min < endMin ? 'raster' : 'kopf';
+}
+
+export interface WeekPlannerProps {
+  /** Antippen eines Pruefungshinweises → „Zu den Arbeiten“. */
+  onOpenExam?: (examId: Id) => void;
+}
+
+export function WeekPlanner({ onOpenExam }: WeekPlannerProps = {}) {
   const { state, controller } = useWeekCalendar();
   const { view, bounds } = state;
   const rootRef = useRef<HTMLDivElement>(null);
@@ -102,6 +130,8 @@ export function WeekPlanner() {
   const db = useDatabase();
   const weekId = isoWeekIdOf(state.monday);
   const { week: hw } = useHomeworkWeek(db, weekId, state.revision);
+  const todayIso = localIsoDate();
+  const ex = useExamPlanning(db, state.monday, state.revision, todayIso);
   const [panelOpen, setPanelOpen] = useState(readPanelPref);
   // Pakete, die hier gerade abgehakt wurden: nur deren Häkchen zeichnet sich.
   const [justDone, setJustDone] = useState<ReadonlySet<Id>>(() => new Set());
@@ -118,25 +148,47 @@ export function WeekPlanner() {
     [view, hw.info],
   );
 
-  const blocks = useMemo(
-    () =>
-      toGridBlocks(view, (e) => {
-        const ref = e.packageRef;
-        if (ref?.type !== 'assignmentPackage') return null;
-        const info = hw.info.get(ref.id);
-        if (!info) return null;
-        return {
-          packageId: info.pkg.id,
-          title: info.title,
-          colorVar: info.colorVar,
-          status: info.pkg.status,
-          ...(justDone.has(info.pkg.id) ? { animateDone: true } : {}),
-        };
-      }),
-    [view, hw.info, justDone],
+  /** Lernpaket zu einem Kalendereintrag (null = kein Lernpaket-Eintrag). */
+  const examOfEntry = useCallback(
+    (id: Id): { info: ExamPackageInfo; event: CalendarEvent } | null => {
+      const event = view.entries.get(id)?.event ?? null;
+      const ref = event?.packageRef;
+      if (!event || ref?.type !== 'examLearningPackage') return null;
+      const info = ex.infos.get(ref.id);
+      return info ? { info, event } : null;
+    },
+    [view, ex.infos],
   );
+
+  const blocks = useMemo(() => {
+    // Hausaufgabenpakete wie bisher, Lernpakete ueber loadExamBlockInfo (hwInfo(e) ?? examBlock.resolve(e)).
+    const hwInfo = (e: CalendarEvent) => {
+      const ref = e.packageRef;
+      if (ref?.type !== 'assignmentPackage') return null;
+      const info = hw.info.get(ref.id);
+      if (!info) return null;
+      return {
+        packageId: info.pkg.id,
+        title: info.title,
+        colorVar: info.colorVar,
+        status: info.pkg.status,
+        ...(justDone.has(info.pkg.id) ? { animateDone: true } : {}),
+      };
+    };
+    const examInfo = (e: CalendarEvent) => {
+      const b = ex.resolve(e);
+      if (!b) return null;
+      // Paketname zuerst: in schmalen Spalten bleibt so das Wichtigste lesbar („Einmaleins üben · Mathearbeit“).
+      const info = ex.infos.get(b.packageId);
+      return {
+        ...b,
+        ...(info ? { title: `${info.label} · ${info.exam.title}` } : {}),
+        ...(justDone.has(b.packageId) ? { animateDone: true } : {}),
+      };
+    };
+    return toGridBlocks(view, (e) => hwInfo(e) ?? examInfo(e));
+  }, [view, hw.info, ex, justDone]);
   const weekdays = useMemo(() => view.dates.slice(0, 5), [view.dates]);
-  const todayIso = localIsoDate();
 
   const showToast = useCallback((text: string) => {
     if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
@@ -172,6 +224,23 @@ export function WeekPlanner() {
       },
     };
   }, [actions, ask]);
+
+  const exActions = useMemo(() => examActions(db, controller), [db, controller]);
+  const exFlow: ExamPackageFlow = useMemo(() => {
+    const base = examPackageFlow(exActions, ask);
+    return {
+      ...base,
+      setStatus: async (info: ExamPackageInfo, status: PackageStatus) => {
+        setJustDone((set) => {
+          const next = new Set(set);
+          if (status === 'geschafft') next.add(info.pkg.id);
+          else next.delete(info.pkg.id);
+          return next;
+        });
+        return base.setStatus(info, status);
+      },
+    };
+  }, [exActions, ask]);
 
   const askScope = useCallback(
     (entry: ViewEntry, action: 'ändern' | 'entfernen') =>
@@ -272,10 +341,22 @@ export function WeekPlanner() {
         if (!date) return { status: 'reject', message: null };
         const linked = packageOfEntry(id);
         if (linked) {
-          // Paket-Block: dieselbe Pruefung wie movePackageEvent (Dauer = Schaetzung).
+          // Paket-Block: dieselbe Pruefung wie movePackageEvent (Dauer = Schaetzung, Zeitmarken inklusive).
           const plan = planPackageEventChange(
             linked.event,
+            { date, startTime: minutesToTime(range.start), existing: packagePlacementItems(view), horts: view.horts, bounds },
+            '',
+          );
+          return planToPreview(plan);
+        }
+        const exam = examOfEntry(id);
+        if (exam) {
+          // Lernpaket-Block: wie moveExamPackageEvent (nie nach der Arbeit, nie ueber die Zeitmarke).
+          const plan = planExamPackageEventChange(
+            exam.event,
+            exam.info.exam,
             { date, startTime: minutesToTime(range.start), existing: placementItems(view), horts: view.horts, bounds },
+            view.marks,
             '',
           );
           return planToPreview(plan);
@@ -283,13 +364,26 @@ export function WeekPlanner() {
         return controller.preview(id, date, minutesToTime(range.start), minutesToTime(range.end));
       },
       getExternal: (packageId) => {
-        const info = hw.info.get(packageId);
+        const info = hw.info.get(packageId) ?? ex.infos.get(packageId);
         if (!info) return { message: 'Dieses Paket gibt es nicht mehr.' };
         if (info.minutes === null) return { message: ESTIMATE_MESSAGES.needed };
         return { minutes: info.minutes };
       },
       evaluateExternal: (packageId, dayIndex, range) => {
         const date = view.dates[dayIndex];
+        const examInfo = ex.infos.get(packageId);
+        if (date && examInfo) {
+          // Vorpruefung wie scheduleExamPackage: Hort ok, Schule nein, nie nach der Arbeit, nie ueber die Zeitmarke.
+          const plan = planExamPackagePlacement(
+            examInfo.pkg,
+            examInfo.exam,
+            { date, startTime: minutesToTime(range.start), existing: placementItems(view), horts: view.horts, bounds },
+            view.marks,
+            '',
+            makePreviewId,
+          );
+          return planToPreview(plan);
+        }
         const info = hw.info.get(packageId);
         if (!date || !info) return { status: 'reject', message: null };
         // Vorpruefung wie schedulePackage (planPackagePlacement → canPlace), ohne zu speichern.
@@ -297,9 +391,9 @@ export function WeekPlanner() {
           info.pkg,
           info.assignment,
           info.subject,
-          { date, startTime: minutesToTime(range.start), existing: placementItems(view), horts: view.horts, bounds },
+          { date, startTime: minutesToTime(range.start), existing: packagePlacementItems(view), horts: view.horts, bounds },
           '',
-          (prefix) => `${prefix}:vorschau`,
+          makePreviewId,
         );
         return planToPreview(plan);
       },
@@ -307,6 +401,13 @@ export function WeekPlanner() {
         const date = view.dates[p.dayIndex];
         if (!date) return false;
         if (p.source === 'external') {
+          const examInfo = ex.infos.get(p.id);
+          if (examInfo) {
+            const r = await exFlow.schedule(examInfo, date, minutesToTime(p.startMin));
+            if (r.ok) showToast(`„${examInfo.label}“ ist eingeplant. Mit „Rückgängig“ nimmst du es wieder heraus.`);
+            else if (r.message) showToast(r.message);
+            return r.ok;
+          }
           const info = hw.info.get(p.id);
           if (!info) return false;
           const r = await flow.schedule(info, date, minutesToTime(p.startMin));
@@ -317,6 +418,12 @@ export function WeekPlanner() {
         const linked = packageOfEntry(p.id);
         if (linked) {
           const r = await flow.move(linked.info, date, minutesToTime(p.startMin));
+          if (!r.ok && r.message) showToast(r.message);
+          return r.ok;
+        }
+        const exam = examOfEntry(p.id);
+        if (exam) {
+          const r = await exFlow.move(exam.info, date, minutesToTime(p.startMin));
           if (!r.ok && r.message) showToast(r.message);
           return r.ok;
         }
@@ -339,13 +446,16 @@ export function WeekPlanner() {
     if (consumeClick()) return;
     setSelectedId(id);
     const linked = packageOfEntry(id);
+    const exam = linked ? null : examOfEntry(id);
     if (linked) setSheet({ type: 'package', packageId: linked.info.pkg.id, eventId: id });
+    else if (exam) setSheet({ type: 'exam-package', packageId: exam.info.pkg.id, eventId: id });
     else setSheet({ type: 'entry', id, message: null });
   };
 
   const openPackage = (packageId: Id) => {
     if (consumeClick()) return;
-    setSheet({ type: 'package', packageId });
+    if (ex.infos.has(packageId)) setSheet({ type: 'exam-package', packageId });
+    else setSheet({ type: 'package', packageId });
   };
 
   const togglePanel = () => {
@@ -378,13 +488,21 @@ export function WeekPlanner() {
     if (sheet?.type === 'entry' && sheet.displaced) {
       setDisplacedQueue((q) => ({ ...q, ids: q.ids.filter((x) => x !== sheet.id) }));
     }
-    if (sheet?.type === 'package' && sheet.displaced && sheet.eventId) {
+    if ((sheet?.type === 'package' || sheet?.type === 'exam-package') && sheet.displaced && sheet.eventId) {
       const done = sheet.eventId;
       setDisplacedQueue((q) => ({ ...q, ids: q.ids.filter((x) => x !== done) }));
     }
     setSheet(null);
   };
 
+  const examSheet = sheet?.type === 'exam-package' ? sheet : null;
+  const examSheetInfo = examSheet ? ex.infos.get(examSheet.packageId) ?? null : null;
+  const examSheetEvent: CalendarEvent | null = (() => {
+    const id = examSheetInfo?.pkg.calendarEventId;
+    if (!id) return null;
+    return view.entries.get(id)?.event ?? ex.events.get(id) ?? null;
+  })();
+  const examAddExam = sheet?.type === 'exam-add' ? [...ex.infos.values()].find((i) => i.exam.id === sheet.examId)?.exam ?? null : null;
   const packageSheet = sheet?.type === 'package' ? sheet : null;
   const sheetInfo = packageSheet ? hw.info.get(packageSheet.packageId) ?? null : null;
   const sheetPackageEvent: CalendarEvent | null = (() => {
@@ -450,10 +568,12 @@ export function WeekPlanner() {
     const e = view.entries.get(next)!;
     setSelectedId(next);
     const linked = packageOfEntry(next);
-    const intro = buildDisplacedPrompt(linked?.info.title ?? e.title, displacedQueue.change);
+    const exam = linked ? null : examOfEntry(next);
+    const intro = buildDisplacedPrompt(linked?.info.title ?? exam?.info.title ?? e.title, displacedQueue.change);
     if (linked) setSheet({ type: 'package', packageId: linked.info.pkg.id, eventId: next, displaced: true, intro });
+    else if (exam) setSheet({ type: 'exam-package', packageId: exam.info.pkg.id, eventId: next, displaced: true, intro });
     else setSheet({ type: 'entry', id: next, message: null, displaced: true, intro });
-  }, [idle, displacedQueue, view, packageOfEntry]);
+  }, [idle, displacedQueue, view, packageOfEntry, examOfEntry]);
 
   // Escape hebt die Auswahl auf (Tastatur).
   useEffect(() => {
@@ -489,11 +609,41 @@ export function WeekPlanner() {
     return out;
   }, [view, weekdays, bounds]);
 
+  // ------------------------------------------------- Klassenarbeiten im Raster
+  const examHead = useMemo(() => {
+    const byDay = new Map<number, ExamCalendarItem[]>();
+    const weekend: ExamCalendarItem[] = [];
+    for (const item of ex.items) {
+      if (item.dayIndex > 4) weekend.push(item);
+      else if (examPlacement(item, bounds.startMinutes, bounds.endMinutes) === 'kopf') byDay.set(item.dayIndex, [...(byDay.get(item.dayIndex) ?? []), item]);
+    }
+    return { byDay, weekend };
+  }, [ex.items, bounds]);
+  const examColor = (item: ExamCalendarItem) => examColorVar(item, ex.subjects);
+  const openExamInfo = (item: ExamCalendarItem) => setSheet({ type: 'exam-info', item });
+
+  const renderExamHints = (dayIndex: GridDayIndex) =>
+    (examHead.byDay.get(dayIndex) ?? []).map((item) => (
+      <button
+        key={item.examId}
+        type="button"
+        className="cal-exam-hint"
+        data-exam-hint={item.examId}
+        aria-label={`${item.label}. Antippen für mehr.`}
+        onClick={() => openExamInfo(item)}
+      >
+        <ExamDayHint title={item.time ? `${item.title} ${item.time}` : item.title} subjectColorVar={examColor(item)} />
+      </button>
+    ));
+
   const renderHeadExtra = (dayIndex: GridDayIndex) => {
     const date = view.dates[dayIndex];
     const hint = date ? hints.get(date) : undefined;
-    if (!date || !hint || dismissedHints.has(`${date}|${hint.code}`)) return null;
+    const examHints = renderExamHints(dayIndex);
+    if (!date || !hint || dismissedHints.has(`${date}|${hint.code}`)) return examHints.length ? <>{examHints}</> : null;
     return (
+      <>
+      {examHints}
       <button
         type="button"
         className="cal-hint"
@@ -502,11 +652,46 @@ export function WeekPlanner() {
       >
         <span aria-hidden="true">💭</span>
       </button>
+      </>
     );
   };
 
   // ------------------------------------------------------------- Overlay
+  const renderMarks = (dayIndex: GridDayIndex) =>
+    ex.items
+      .filter((item) => item.dayIndex === dayIndex && examPlacement(item, bounds.startMinutes, bounds.endMinutes) === 'raster' && item.time)
+      .map((item) => {
+        const [h, m] = (item.time ?? '00:00').split(':').map(Number);
+        const top = (((h ?? 0) * 60 + (m ?? 0) - bounds.startMinutes) / 60) * PX_PER_HOUR;
+        return (
+          <div key={item.examId} className="cal-exam-mark" style={{ top }} data-exam-mark={item.examId}>
+            <button
+              type="button"
+              className="cal-exam-mark__btn"
+              aria-label={`${item.label}. Nur die Startzeit, die Dauer ist offen. Antippen für mehr.`}
+              onClick={(e) => {
+                e.stopPropagation();
+                openExamInfo(item);
+              }}
+            >
+              <ExamTimeMarker title={item.title} timeLabel={item.time ?? ''} subjectColorVar={examColor(item)} />
+            </button>
+          </div>
+        );
+      });
+
   const renderOverlay = (dayIndex: GridDayIndex) => {
+    const marks = renderMarks(dayIndex);
+    const ghost = renderGhost(dayIndex);
+    return marks.length || ghost ? (
+      <>
+        {marks}
+        {ghost}
+      </>
+    ) : null;
+  };
+
+  const renderGhost = (dayIndex: GridDayIndex) => {
     if (!preview) return null;
     let p = preview;
     if (p.phase === 'return') {
@@ -518,7 +703,8 @@ export function WeekPlanner() {
     const top = ((p.startMin - bounds.startMinutes) / 60) * PX_PER_HOUR;
     const height = ((p.endMin - p.startMin) / 60) * PX_PER_HOUR;
     const entry = p.source === 'grid' ? view.entries.get(p.id) : undefined;
-    const ghostInfo = p.source === 'external' ? hw.info.get(p.id) : packageOfEntry(p.id)?.info;
+    const ghostInfo =
+      p.source === 'external' ? (hw.info.get(p.id) ?? ex.infos.get(p.id)) : (packageOfEntry(p.id)?.info ?? examOfEntry(p.id)?.info);
     const ghostKind = ghostInfo ? 'aufgabe' : (entry?.kind ?? 'sonstiges');
     const ghostTitle = ghostInfo?.title ?? entry?.title;
     const ghostSymbol = ghostInfo ? symbolFor('aufgabe') : entry ? symbolFor(entry.kind, entry.collisionClass) : '';
@@ -558,8 +744,18 @@ export function WeekPlanner() {
 
   const sourceId = preview && preview.phase !== 'return' && preview.source === 'grid' ? preview.id : null;
   const draggingPackageId = preview && preview.phase !== 'return' && preview.source === 'external' ? preview.id : null;
-  const showPanel = hw.packageCount > 0 || hw.unscheduledCount > 0;
+  const showPanel = hw.packageCount > 0 || hw.unscheduledCount > 0 || ex.unscheduledCount > 0;
   const progressText = hw.packageCount > 0 ? weekRequiredText(hw.progress) : null;
+  const examWeekPackages = examPackagesInWeek(ex.infos, ex.events, view.dates);
+  const examProgress = examWeekProgressText(examWeekPackages);
+  const examPanelGroups: UnscheduledExamPanelGroup[] = ex.unscheduled.map((g) => ({
+    key: g.exam.id,
+    title: g.exam.title,
+    when: `${g.dateText} · ${g.dayText}`,
+    colorVar: examColorVar(g.exam, ex.subjects),
+    items: g.items.map((i) => ({ id: i.pkg.id, label: i.pkg.title, minutes: i.minutes, started: i.pkg.status === 'angefangen' })),
+  }));
+  const hasHeadHints = examHead.byDay.size > 0;
 
   return (
     <section className="planner" aria-labelledby="planner-title">
@@ -583,9 +779,32 @@ export function WeekPlanner() {
             void controller.nextWeek();
           }}
         />
-        {progressText && (
+        {(progressText || examProgress) && (
           <div className="planner__progress" data-progress="">
-            <ProgressLine text={progressText} status={progressSymbol(hw.progress)} />
+            {progressText && <ProgressLine text={progressText} status={progressSymbol(hw.progress)} />}
+            {examProgress && (
+              <span data-exam-progress="">
+                <ProgressLine
+                  text={examProgress}
+                  status={
+                    examWeekPackages.every((p) => p.status === 'geschafft')
+                      ? 'geschafft'
+                      : examWeekPackages.some((p) => p.status !== 'offen')
+                        ? 'angefangen'
+                        : 'offen'
+                  }
+                />
+              </span>
+            )}
+          </div>
+        )}
+        {examHead.weekend.length > 0 && (
+          <div className="planner__weekend-exams" data-weekend-exams="">
+            {examHead.weekend.map((item) => (
+              <button key={item.examId} type="button" className="cal-exam-hint" data-exam-hint={item.examId} onClick={() => openExamInfo(item)}>
+                <ExamDayHint title={`Am Wochenende: ${item.title}, ${formatExamDate(item.date)}${item.time ? `, ${item.time} Uhr` : ''}`} subjectColorVar={examColor(item)} />
+              </button>
+            ))}
           </div>
         )}
         <div className="planner__tools" role="toolbar" aria-label="Planen">
@@ -623,7 +842,7 @@ export function WeekPlanner() {
 
       <div className={`planner__body${showPanel ? ' planner__body--panel' : ''}${showPanel && panelOpen ? ' planner__body--panel-open' : ''}`} ref={rootRef}>
       <div
-        className="planner__grid"
+        className={`planner__grid${hasHeadHints ? ' planner__grid--exam-hints' : ''}`}
         data-status={state.status}
         aria-busy={state.status === 'loading'}
       >
@@ -646,6 +865,7 @@ export function WeekPlanner() {
         <UnscheduledPanel
           groups={hw.unscheduled}
           count={hw.unscheduledCount}
+          examGroups={examPanelGroups}
           open={panelOpen}
           onToggle={togglePanel}
           onOpen={openPackage}
@@ -730,6 +950,70 @@ export function WeekPlanner() {
           doneLabel={packageSheet.displaced ? 'Passt so' : 'Fertig'}
           onClose={closeSheet}
         />
+      )}
+
+      {examSheet && examSheetInfo && (
+        <ExamPackageSheet
+          key={examSheet.displaced ? `d-${examSheet.packageId}` : examSheet.packageId}
+          info={examSheetInfo}
+          event={examSheetEvent}
+          bounds={bounds}
+          todayIso={todayIso}
+          flow={exFlow}
+          preferredMonday={state.monday}
+          {...(examSheet.intro ? { intro: examSheet.intro } : {})}
+          onFollowUp={() =>
+            setSheet({ type: 'exam-add', examId: examSheetInfo.exam.id, intro: 'Noch eine Lerneinheit: Wie soll dein neues Lernpaket heißen?' })
+          }
+          onNotice={showToast}
+          onClose={closeSheet}
+        />
+      )}
+
+      {sheet?.type === 'exam-add' && examAddExam && (
+        <AddPackageSheet
+          db={db}
+          exam={examAddExam}
+          colorVar={examColorVar(examAddExam, ex.subjects)}
+          hasPackages
+          actions={exActions}
+          {...(sheet.intro ? { intro: sheet.intro } : {})}
+          onDone={(message) => {
+            setSheet(null);
+            showToast(`${message} Du findest es bei „Noch einzuplanen“.`);
+          }}
+          onClose={() => setSheet(null)}
+        />
+      )}
+
+      {sheet?.type === 'exam-info' && (
+        <Sheet name="exam-info" variant="dialog" title={`📝 ${sheet.item.title}`} onClose={() => setSheet(null)}>
+          <p className="sheet__text" data-exam-info="">
+            {examWhenLine(sheet.item.date, sheet.item.time, todayIso)}
+            {sheet.item.time ? '' : ' · Uhrzeit noch unbekannt'}
+          </p>
+          {sheet.item.time && <p className="sheet__hint-note">Im Kalender steht nur, wann die Arbeit beginnt. Wie lange sie dauert, steht nicht im Plan.</p>}
+          <p className="sheet__hint-note">Die Arbeit selbst lässt sich hier nicht verschieben. Deine Lernpakete planst du davor ein.</p>
+          <div className="sheet__actions sheet__actions--stack">
+            {onOpenExam && (
+              <button
+                type="button"
+                className="btn btn--primary"
+                data-action="open-exam"
+                onClick={() => {
+                  const id = sheet.item.examId;
+                  setSheet(null);
+                  onOpenExam(id);
+                }}
+              >
+                ✏️ Zu „Arbeiten“
+              </button>
+            )}
+            <button type="button" className="btn" onClick={() => setSheet(null)}>
+              Schließen
+            </button>
+          </div>
+        </Sheet>
       )}
 
       {choice && <ChoiceDialog spec={choice.spec} onAnswer={answer} />}
