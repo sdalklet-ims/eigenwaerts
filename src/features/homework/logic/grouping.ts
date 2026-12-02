@@ -30,18 +30,14 @@ export function groupPackagesBySubject(
   assignments: readonly WeeklyAssignment[],
   subjects: readonly Subject[],
 ): GroupedPackages {
-  const byId = new Map(assignments.map((a) => [a.id, a]));
   const sortedAssignments = [...assignments].sort(
     (a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999') || a.id.localeCompare(b.id),
   );
-  const rank = new Map(sortedAssignments.map((a, i) => [a.id, i]));
+  // Pakete ohne bekannte Aufgabe tauchen nicht auf (koennen nicht sinnvoll angezeigt werden).
   const ordered: PackageItem[] = [];
   for (const a of sortedAssignments) {
     for (const pkg of packagesOf(packages, a.id)) ordered.push({ pkg, assignment: a });
   }
-  // Pakete ohne bekannte Aufgabe tauchen nicht auf (koennen nicht sinnvoll angezeigt werden).
-  void byId;
-  void rank;
 
   const build = (required: boolean): SubjectGroup[] => {
     const groups = new Map<string, SubjectGroup>();
