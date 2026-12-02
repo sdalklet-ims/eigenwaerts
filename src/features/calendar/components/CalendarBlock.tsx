@@ -1,4 +1,6 @@
 import type { CSSProperties } from 'react';
+import { AnimatedCheck } from '../../homework/components/AnimatedCheck';
+import { StatusMark } from '../../homework/components/StatusMark';
 import { formatMinute } from './format';
 import { KIND_SYMBOL } from './kinds';
 import type { Placement } from './layout';
@@ -67,7 +69,8 @@ export function CalendarBlock({ block, placement, dayName, nested = false, selec
     .join(' ');
 
   const isTask = block.kind === 'aufgabe' || block.kind === 'lernen';
-  const label = `${block.title}, ${dayName} ${start} bis ${end}${isTask ? `, ${status}` : ''}${nested ? ', im Hort' : ''}`;
+  const isPackage = block.packageId !== undefined;
+  const label = `${isPackage ? 'Paket ' : ''}${block.title}, ${dayName} ${start} bis ${end}${isTask ? `, ${status}` : ''}${nested ? ', im Hort' : ''}`;
 
   if (block.kind === 'hort') {
     // Beschriftung als senkrechter Streifen links: bleibt sichtbar, auch wenn
@@ -90,6 +93,40 @@ export function CalendarBlock({ block, placement, dayName, nested = false, selec
             <span className="cal-block__title">{block.title}</span> <span className="cal-block__time">{`${start}–${end}`}</span>
           </span>
         </span>
+      </button>
+    );
+  }
+
+  if (isPackage) {
+    // Paket: Status vom Paket als scharfes Symbol + Text (nie nur Farbe). Kurze Blöcke
+    // zeigen nur das Symbol, der Text steht im aria-label und im Sheet.
+    return (
+      <button
+        type="button"
+        className={`${className} cal-block--package cal-block--status-${status}`}
+        style={style}
+        data-block-id={block.id}
+        data-package-id={block.packageId}
+        data-status={status}
+        aria-label={label}
+        onClick={(event) => {
+          event.stopPropagation();
+          onTap?.(block.id);
+        }}
+      >
+        <span className="cal-block__row">
+          {!done && <StatusMark status={status} size={short ? 16 : 18} className="cal-block__mark" />}
+          <span className="cal-block__title">{block.title}</span>
+        </span>
+        <span className="cal-block__time" aria-hidden="true">
+          {`${start}–${end}`}
+          {!short && <span className="cal-block__state">{` · ${status}`}</span>}
+        </span>
+        {done && (
+          <span className="cal-block__done" aria-hidden="true">
+            <AnimatedCheck checked size={short ? 20 : 24} animate={block.animateDone === true} />
+          </span>
+        )}
       </button>
     );
   }

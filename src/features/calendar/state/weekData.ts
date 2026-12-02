@@ -6,7 +6,17 @@
 // Change: ein gespeicherter Datensatz vorher/nachher. Ein Planungsschritt (PlanStep)
 // besteht aus mehreren Changes und ist damit vollstaendig rueckgaengig zu machen.
 
-import type { CalendarEvent, CollisionClass, EventKind, HortContainer, Id, IsoDate, RecurringEvent, TimeOfDay } from '../../../types';
+import type {
+  AssignmentPackage,
+  CalendarEvent,
+  CollisionClass,
+  EventKind,
+  HortContainer,
+  Id,
+  IsoDate,
+  RecurringEvent,
+  TimeOfDay,
+} from '../../../types';
 import {
   assignHortContainers,
   expandRecurring,
@@ -17,7 +27,7 @@ import {
   type HortAssignmentInfo,
   type PlacementItem,
 } from '../logic';
-import type { GridBlock, GridDayIndex } from '../components/types';
+import type { GridBlock, GridBlockStatus, GridDayIndex } from '../components/types';
 import { HOBBY_SYMBOL, symbolFor } from '../components/kinds';
 
 export interface WeekData {
@@ -31,12 +41,18 @@ export interface WeekData {
   horts: HortContainer[];
 }
 
-export type StoreKind = 'calendarEvents' | 'hortContainers' | 'recurringEvents';
+export type StoreKind = 'calendarEvents' | 'hortContainers' | 'recurringEvents' | 'assignmentPackages';
 
 export type Change =
   | { store: 'calendarEvents'; id: Id; before: CalendarEvent | null; after: CalendarEvent | null }
   | { store: 'hortContainers'; id: Id; before: HortContainer | null; after: HortContainer | null }
-  | { store: 'recurringEvents'; id: Id; before: RecurringEvent | null; after: RecurringEvent | null };
+  | { store: 'recurringEvents'; id: Id; before: RecurringEvent | null; after: RecurringEvent | null }
+  /**
+   * Pakete (Phase 3): Planungsschritte mit Paketen (einplanen, herausnehmen, Schaetzung,
+   * Schere) liegen im selben Verlauf. Gespeichert wird feldweise (siehe persistChanges),
+   * damit z. B. ein spaeter gesetzter Status beim Rueckgaengig nicht verloren geht.
+   */
+  | { store: 'assignmentPackages'; id: Id; before: AssignmentPackage | null; after: AssignmentPackage | null };
 
 /** Ein rueckgaengig machbarer Planungsschritt. */
 export interface PlanStep {
@@ -76,6 +92,8 @@ export function applyChanges(data: WeekData, changes: readonly Change[], directi
       case 'hortContainers':
         horts = upsert(horts, c.id, direction === 'forward' ? c.after : c.before);
         break;
+      case 'assignmentPackages':
+        break; // nicht Teil der Wochendaten des Kalenders
     }
   }
   const { from, to } = weekRange(data.monday);
@@ -200,13 +218,28 @@ export function dayIndexOf(view: Pick<WeekView, 'dates'>, date: IsoDate): GridDa
   return i >= 0 && i <= 4 ? (i as GridDayIndex) : null;
 }
 
-/** Darstellungsbloecke Montag bis Freitag; Aufgaben im Hort bekommen parentId. */
-export function toGridBlocks(view: WeekView): GridBlock[] {
+/** Was ein Paket-Eintrag im Raster zeigt (aus dem Paket, nicht aus dem Eintrag). */
+export interface PackageBlockInfo {
+  packageId: Id;
+  title: string;
+  /** CSS-Variable der Fachfarbe, z. B. "--color-sage". */
+  colorVar: string;
+  status: GridBlockStatus;
+  animateDone?: boolean;
+}
+
+/**
+ * Darstellungsbloecke Montag bis Freitag; Aufgaben im Hort bekommen parentId.
+ * packageInfo: fuer Eintraege mit packageRef Fachfarbe, Titel und Status des Pakets.
+ * Paket-Bloecke haben keine Griffe (Dauer = Schaetzung).
+ */
+export function toGridBlocks(view: WeekView, packageInfo?: (event: CalendarEvent) => PackageBlockInfo | null): GridBlock[] {
   const blocks: GridBlock[] = [];
   for (const entry of view.entries.values()) {
     const dayIndex = dayIndexOf(view, entry.date);
     if (dayIndex === null) continue;
     const info = view.hortInfo[entry.id];
+    const pkg = entry.event?.packageRef && packageInfo ? packageInfo(entry.event) : null;
     blocks.push({
       id: entry.id,
       dayIndex,
@@ -216,6 +249,16 @@ export function toGridBlocks(view: WeekView): GridBlock[] {
       kind: entry.kind,
       ...(symbolFor(entry.kind, entry.collisionClass) === HOBBY_SYMBOL ? { symbol: HOBBY_SYMBOL } : {}),
       parentId: info?.placement === 'inside' ? info.hortId : null,
+      ...(pkg
+        ? {
+            packageId: pkg.packageId,
+            title: pkg.title,
+            colorVar: pkg.colorVar,
+            status: pkg.status,
+            resizable: false,
+            ...(pkg.animateDone ? { animateDone: true } : {}),
+          }
+        : {}),
     });
   }
   return blocks.sort((a, b) => a.dayIndex - b.dayIndex || a.startMin - b.startMin || a.id.localeCompare(b.id));

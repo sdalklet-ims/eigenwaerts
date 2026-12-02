@@ -4,6 +4,8 @@ export interface AnimatedCheckProps {
   checked: boolean;
   /** Kantenlänge in px. */
   size?: number;
+  /** false: ohne Zeichnen-Bewegung (z. B. beim Neuladen schon geschaffter Pakete). */
+  animate?: boolean;
 }
 
 /**
@@ -11,10 +13,11 @@ export interface AnimatedCheckProps {
  * Bei prefers-reduced-motion erscheint es sofort. Rein dekorativ: der Zustand
  * steht daneben als Text.
  */
-export function AnimatedCheck({ checked, size = 28 }: AnimatedCheckProps) {
+export function AnimatedCheck({ checked, size = 28, animate = true }: AnimatedCheckProps) {
+  const classes = ['hw-check', checked && 'hw-check--on', !animate && 'hw-check--static'].filter(Boolean).join(' ');
   return (
     <svg
-      className={checked ? 'hw-check hw-check--on' : 'hw-check'}
+      className={classes}
       width={size}
       height={size}
       viewBox="0 0 28 28"

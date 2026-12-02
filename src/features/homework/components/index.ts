@@ -16,3 +16,5 @@ export type { AnimatedCheckProps } from './AnimatedCheck';
 export { ProgressLine, ConflictNotice, EmptyState, EMPTY_STATE_TEXT } from './StatusNotices';
 export type { ProgressLineProps, ConflictNoticeProps, EmptyStateProps } from './StatusNotices';
 export { subjectStyle } from './subjectColor';
+export { StatusMark } from './StatusMark';
+export type { StatusMarkProps } from './StatusMark';

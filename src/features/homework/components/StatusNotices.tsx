@@ -1,17 +1,22 @@
 import '../../../styles/homework.css';
+import { StatusMark } from './StatusMark';
+import type { PackageStatus } from './types';
 
 export interface ProgressLineProps {
   text: string;
   /** Symbol vor dem Text, z. B. "◐". Der Text trägt die Bedeutung. */
-  symbol: string;
+  symbol?: string;
+  /** Statt symbol: scharfes SVG-Symbol (○/◐/✓). */
+  status?: PackageStatus;
+  className?: string;
 }
 
 /** Sachliche Fortschrittszeile, z. B. „2 von 4 Paketen geschafft“. */
-export function ProgressLine({ text, symbol }: ProgressLineProps) {
+export function ProgressLine({ text, symbol, status, className }: ProgressLineProps) {
   return (
-    <p className="hw-progress">
+    <p className={className ? `hw-progress ${className}` : 'hw-progress'}>
       <span className="hw-progress__symbol" aria-hidden="true">
-        {symbol}
+        {status ? <StatusMark status={status} size={20} /> : symbol}
       </span>
       <span>{text}</span>
     </p>

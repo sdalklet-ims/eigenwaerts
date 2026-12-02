@@ -1,12 +1,7 @@
 import '../../../styles/homework.css';
+import { StatusMark } from './StatusMark';
 import { subjectStyle } from './subjectColor';
 import type { PackageStatus, PackageView } from './types';
-
-const STATUS_SYMBOL: Readonly<Record<PackageStatus, string>> = {
-  offen: '○',
-  angefangen: '◐',
-  geschafft: '✓',
-};
 
 const STATUS_TEXT: Readonly<Record<PackageStatus, string>> = {
   offen: 'offen',
@@ -42,7 +37,8 @@ export function PackageChip({ pkg, subjectColorVar, onOpen }: PackageChipProps) 
       <span className="hw-package__meta" aria-hidden="true">
         <span>{time}</span>
         <span className="hw-package__status">
-          {STATUS_SYMBOL[pkg.status]} {STATUS_TEXT[pkg.status]}
+          <StatusMark status={pkg.status} size={18} />
+          {STATUS_TEXT[pkg.status]}
         </span>
       </span>
       {scheduled && <span className="hw-package__scheduled" aria-hidden="true">{scheduled}</span>}

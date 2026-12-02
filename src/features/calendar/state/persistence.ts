@@ -1,6 +1,6 @@
 // Lesen und Schreiben der Kalenderdaten in IndexedDB.
 
-import type { AppSettings, IsoDate } from '../../../types';
+import type { AppSettings, AssignmentPackage, CalendarEvent, Id, IsoDate } from '../../../types';
 import { createRepositories, type EigenwaertsDatabase } from '../../../storage';
 import { DEFAULT_DAY_BOUNDS, isOnGrid, makeDayBounds, weekDates, type DayBounds } from '../logic';
 import type { Change, Direction, WeekData } from './weekData';
@@ -41,10 +41,80 @@ export async function loadWeekData(db: EigenwaertsDatabase, monday: IsoDate): Pr
   return { monday: from, series, events, horts };
 }
 
+/**
+ * Ein Schritt passt nicht mehr zum gespeicherten Stand (z. B. wurde ein Paket, das der
+ * Schritt anlegen oder entfernen wuerde, inzwischen angefangen oder eingeplant).
+ * Dann wird nichts geschrieben.
+ */
+export class StepConflictError extends Error {
+  constructor() {
+    super('Planungsschritt passt nicht mehr zum gespeicherten Stand.');
+    this.name = 'StepConflictError';
+  }
+}
+
+type PackageChange = Extract<Change, { store: 'assignmentPackages' }>;
+
+function sameJson(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/**
+ * Feldweise Anwendung einer Paket-Aenderung: nur Felder, die der Schritt selbst geaendert
+ * hat, werden auf den Zielstand gesetzt; alles andere (z. B. ein spaeter gesetzter Status)
+ * bleibt. Anlegen/Entfernen nur, wenn der gespeicherte Stand noch zum Schritt passt.
+ * Liefert den zu schreibenden Datensatz (null = loeschen, undefined = nichts tun).
+ */
+export function resolvePackageWrite(
+  change: Pick<PackageChange, 'before' | 'after'>,
+  direction: Direction,
+  current: AssignmentPackage | undefined,
+): AssignmentPackage | null | undefined {
+  const expected = direction === 'forward' ? change.before : change.after;
+  const target = direction === 'forward' ? change.after : change.before;
+  if (expected === null) {
+    // Schritt legt das Paket an.
+    if (current && target && !sameJson(current, target)) throw new StepConflictError();
+    return target;
+  }
+  if (!current) {
+    if (target === null) return undefined; // schon weg
+    throw new StepConflictError(); // das Paket gibt es nicht mehr
+  }
+  if (target === null) {
+    // Schritt entfernt das Paket: nur, wenn niemand daran weitergearbeitet hat.
+    if (current.status !== expected.status || current.calendarEventId !== expected.calendarEventId) {
+      throw new StepConflictError();
+    }
+    return null;
+  }
+  const next: Record<string, unknown> = { ...current };
+  const keys = new Set([...Object.keys(expected), ...Object.keys(target)]);
+  for (const key of keys) {
+    const from = (expected as unknown as Record<string, unknown>)[key];
+    const to = (target as unknown as Record<string, unknown>)[key];
+    if (!sameJson(from, to)) next[key] = to;
+  }
+  return next as unknown as AssignmentPackage;
+}
+
 /** Schreibt einen Schritt (vorwaerts) oder macht ihn rueckgaengig – alles in einer Transaktion. */
 export async function persistChanges(db: EigenwaertsDatabase, changes: readonly Change[], direction: Direction): Promise<void> {
   const ordered = direction === 'forward' ? changes : [...changes].reverse();
-  const tx = db.transaction(['calendarEvents', 'hortContainers', 'recurringEvents'], 'readwrite');
+  const tx = db.transaction(['calendarEvents', 'hortContainers', 'recurringEvents', 'assignmentPackages'], 'readwrite');
+  // Pakete zuerst lesen und pruefen; bei einem Widerspruch wird nichts geschrieben.
+  const packageWrites = new Map<PackageChange, AssignmentPackage | null | undefined>();
+  try {
+    for (const c of ordered) {
+      if (c.store !== 'assignmentPackages') continue;
+      const current = await tx.objectStore('assignmentPackages').get(c.id);
+      packageWrites.set(c, resolvePackageWrite(c, direction, current));
+    }
+  } catch (error) {
+    tx.abort();
+    await tx.done.catch(() => undefined);
+    throw error;
+  }
   const ops: Promise<unknown>[] = [];
   for (const c of ordered) {
     switch (c.store) {
@@ -63,7 +133,41 @@ export async function persistChanges(db: EigenwaertsDatabase, changes: readonly 
         ops.push(value ? tx.objectStore('recurringEvents').put(value) : tx.objectStore('recurringEvents').delete(c.id));
         break;
       }
+      case 'assignmentPackages': {
+        const value = packageWrites.get(c);
+        if (value === undefined) break;
+        ops.push(value ? tx.objectStore('assignmentPackages').put(value) : tx.objectStore('assignmentPackages').delete(c.id));
+        break;
+      }
     }
   }
   await Promise.all([...ops, tx.done]);
+}
+
+/** Alle Pakete und Kalendereintraege (fuer Vorher/Nachher-Schnappschuesse von Paket-Schritten). */
+export async function readPackageSnapshot(db: EigenwaertsDatabase): Promise<{ packages: AssignmentPackage[]; events: CalendarEvent[] }> {
+  const tx = db.transaction(['assignmentPackages', 'calendarEvents'], 'readonly');
+  const [packages, events] = await Promise.all([tx.objectStore('assignmentPackages').getAll(), tx.objectStore('calendarEvents').getAll()]);
+  await tx.done;
+  return { packages, events };
+}
+
+/** Unterschied zweier Schnappschuesse als Aenderungsliste (nur geaenderte Datensaetze). */
+export function diffPackageSnapshots(
+  before: { packages: readonly AssignmentPackage[]; events: readonly CalendarEvent[] },
+  after: { packages: readonly AssignmentPackage[]; events: readonly CalendarEvent[] },
+): Change[] {
+  const changes: Change[] = [];
+  const diff = <T extends { id: Id }>(a: readonly T[], b: readonly T[], push: (id: Id, x: T | null, y: T | null) => void) => {
+    const am = new Map(a.map((x) => [x.id, x]));
+    const bm = new Map(b.map((x) => [x.id, x]));
+    for (const id of [...new Set([...am.keys(), ...bm.keys()])].sort()) {
+      const x = am.get(id) ?? null;
+      const y = bm.get(id) ?? null;
+      if (!sameJson(x, y)) push(id, x, y);
+    }
+  };
+  diff(before.events, after.events, (id, x, y) => changes.push({ store: 'calendarEvents', id, before: x, after: y }));
+  diff(before.packages, after.packages, (id, x, y) => changes.push({ store: 'assignmentPackages', id, before: x, after: y }));
+  return changes;
 }
