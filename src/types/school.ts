@@ -137,6 +137,24 @@ export interface Exam extends BaseRecord {
   notes: string | null;
   importedAt: IsoDateTime | null;
   withdrawn: WithdrawnInfo | null;
+  /**
+   * Lokale Ergaenzungen des Kindes (Phase 5, additiv, optional; fehlt bei aelteren Daten).
+   * Nur bei importierten Pruefungen sinnvoll: der Import-Inhalt (time/topics/notes) bleibt
+   * unveraendert, Revisionen und Konfliktentscheidungen uebernehmen dieses Feld immer.
+   * Manuelle Pruefungen werden direkt bearbeitet.
+   */
+  local?: ExamLocalAdditions | null;
+}
+
+/** Was das Kind zu einer importierten Klassenarbeit selbst ergaenzt hat. */
+export interface ExamLocalAdditions {
+  /** Selbst eingetragene Uhrzeit (gilt nur, solange der Plan keine nennt). null = keine. */
+  time: TimeOfDay | null;
+  /** Zusaetzliche Themen (die Themen aus dem Plan bleiben unveraendert). */
+  topics: string[];
+  /** Eigener Hinweis (die Notiz aus dem Plan bleibt unveraendert). */
+  notes: string | null;
+  updatedAt: IsoDateTime;
 }
 
 export type ImportConflictStatus = 'offen' | 'uebernommen' | 'beibehalten' | 'ueberholt';

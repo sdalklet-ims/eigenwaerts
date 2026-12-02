@@ -141,6 +141,8 @@ export async function resolveImportConflict(
                 createdAt: current.createdAt,
                 firstWeekId: current.firstWeekId,
                 weekIds: [...new Set([...current.weekIds, ...conflict.incoming.weekIds])].sort(),
+                // Lokale Ergaenzungen des Kindes (Phase 5) gehen beim Uebernehmen nie verloren.
+                ...(current.local !== undefined ? { local: current.local } : {}),
                 updatedAt: now,
               }
             : { ...current, withdrawn, updatedAt: now };
