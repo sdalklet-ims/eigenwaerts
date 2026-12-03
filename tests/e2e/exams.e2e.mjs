@@ -674,6 +674,18 @@ test('Manuelle Arbeit anlegen, ergänzen, löschen; importierte ergänzen ohne d
   assert.deepEqual(after.local.topics, ['Geometrie']);
   await page.waitForFunction((id) => /08:30 Uhr \(selbst eingetragen\)/.test(document.querySelector(`[data-exam-id="${id}"]`)?.textContent ?? ''), EX_MA);
   assert.equal(await card(page, EX_MA).locator('[data-action="delete-exam"]').count(), 0);
+
+  // Phase 8: eigenes Thema wieder entfernen; Themen aus dem Plan bleiben fest
+  await card(page, EX_MA).locator('[data-action="edit-exam"]').click();
+  await e.waitFor();
+  for (const planTopic of before.topics) {
+    const chip = e.locator('.exam-edit__topic', { hasText: planTopic });
+    assert.equal(await chip.locator('button').count(), 0, `Plan-Thema „${planTopic}“ ist nicht entfernbar`);
+  }
+  await e.getByRole('button', { name: '„Geometrie“ entfernen' }).click();
+  await e.locator('[data-action="save"]').click();
+  const removed = (await waitForStore(page, 'exams', (l) => l.find((x) => x.id === EX_MA)?.local?.topics?.length === 0)).find((x) => x.id === EX_MA);
+  assert.deepEqual([removed.topics, removed.local.time], [before.topics, '08:30'], 'Plan-Themen und eigene Uhrzeit bleiben');
 });
 
 // ---------------------------------------------------------------------- (j)

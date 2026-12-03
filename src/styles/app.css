@@ -23,7 +23,8 @@
   display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 16px;
   background: var(--color-butter);
 }
-.update-banner button { min-height: 44px; padding: 0 16px; border: var(--line-width) solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-bg); font: inherit; }
+.update-banner__text { flex: 1 1 24ch; }
+.update-banner button { min-height: 48px; padding: 0 16px; border: var(--line-width) solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-bg); font: inherit; }
 .app > .app__note { padding: var(--space-6, 24px); }
 .app__main--onboarding { padding: var(--space-4, 16px); }
 .tabbar__item > span:first-child { display: inline-flex; align-items: center; justify-content: center; height: 24px; }
