@@ -147,6 +147,16 @@ nie bereits eingeplante/erledigte Pakete; stattdessen entsteht eine Konfliktlist
 - **Nur im Chromium-Emulator geprüft (nicht auf echtem iPad-Safari):** Long-Press-Ziehen der Lernpakete aus der Leiste (beide Ausrichtungen) und im Raster, Antippen der Zeitmarke über einem Hort/Schulblock (vergrößerte Trefferfläche per `::after`), Container-Query der Zeitmarke, gestapelte `<dialog>` (Rückfrage über Lernpaket- und Bearbeiten-Sheet, Anlege-Sheet nach dem Angebot), `<input type="date">`/`<input type="time">` im Bearbeiten-Sheet (im Emulator englisches Format, auf dem iPad native Räder), Bildschirmtastatur bei Namen, Themen und Freitext im Rückblick, Scrollen zu einer Arbeit nach „Zu „Arbeiten““, Optik der Emojis/SVG-Symbole. WebKit stand nicht zur Verfügung.
 - **Bekannte Grenzen:** Eigene Themen einer importierten Arbeit lassen sich in der Oberfläche ergänzen, aber nicht wieder entfernen; ein eigener Hinweis (`local.notes`) ist in der Logik vorhanden, hat aber noch kein Feld. Die Fortschrittszeile im Wochenkopf zählt nur eingeplante Lernpakete der angezeigten Woche. Der Verlauf liest für jeden Paket-Schritt alle Pakete beider Arten und alle Einträge. Kalenderblöcke von Lernpaketen heißen im `aria-label` weiterhin „Paket …“.
 
+## Phase 6 – Tagesansicht und Reflexion (Stufe 1: Logik)
+- **„Jetzt“ wird immer übergeben** (`{ now: { date, time|null } }`); ohne Uhrzeit zählen nur frühere Tage als vorbei.
+- **Offen** ist ein Paket, wenn es nicht erledigt ist und sein geplantes Ende vorbei ist, oder wenn es nicht eingeplant ist und die Abgabe heute/morgen/vorbei ist bzw. die Schulwoche vorbei ist (ab Samstag). Lernpakete ohne Plan nur, wenn die Arbeit heute/morgen ist; Pakete für vergangene Arbeiten werden nicht gelistet, aber nicht gelöscht.
+- **Drei Optionen** je offener Aufgabe: „Neue Zeit wählen“, „Auf einen anderen Tag legen“, „Zurück zu Noch einzuplanen“ (nur wenn eingeplant). Nichts wird automatisch umgeplant. Abgabehinweis nur bei bekanntem Datum, sachlich.
+- **Tatsächliche Arbeitszeit** liegt als `packageMinutes` in der Tagesreflexion (Antwort des Kindes), nicht am Paket; Soll/Ist nur als neutrale Zahlen.
+- **Reflexion wird angeboten, nicht erzwungen:** nur für heute, sobald ein Paket erledigt oder der letzte Block vorbei ist; „Nicht jetzt“ wird in `AppSettings.dailyReflectionDismissedOn` gespeichert. Überspringen speichert nichts, leere Reflexion entsteht nie.
+- **Ortsfrage** nur, wenn heute schon ein Ort steht oder in den letzten 7 Tagen keiner angegeben wurde und die Zahl früherer Reflexionstage durch 3 teilbar ist.
+- Neue Felder sind additiv/optional, keine DB-Migration. `mood` bleibt als Rückfall für `satisfaction`.
+- Undo: Status/Verschieben/Zurücklegen der Services laufen ohne Kalender-Verlauf; die UI nutzt für Verschieben mit Rückgängig den Kalender-Controller.
+
 ## Offen / noch zu entscheiden
 - Drag-and-drop-Ansatz im Kalender (Phase 2): Bibliothek (z. B. dnd-kit) oder eigene
   Pointer-Events. Kriterium: zuverlässiges Touch-Verhalten auf iPad-Safari ohne
