@@ -289,7 +289,7 @@ export const INSIGHT_RULE_TEXTS = {
 export const DEVELOPMENT_TEXTS = {
   title: 'Wie ich lerne – früher und heute',
   checkInOffer: 'Magst du ein paar Fragen von früher noch einmal beantworten?',
-  checkInHint: 'Es gibt keine richtigen oder falschen Antworten. Du kannst jede Frage überspringen.',
+  checkInHint: 'Jede Antwort ist in Ordnung. Du kannst jede Frage überspringen.',
   accept: 'Ja, gern',
   later: 'Später',
   skip: 'Überspringen',

@@ -169,6 +169,14 @@ nie bereits eingeplante/erledigte Pakete; stattdessen entsteht eine Konfliktlist
 - **Arbeitszeit „Weiß ich nicht“** speichert keine Zahl (`workedMinutes: null`, eine frühere Zahl wird entfernt). Es gibt bewusst kein eigenes Feld dafür: keine Daten → keine Aussage. Die Auswahl ist nur während der Reflexion sichtbar. Minuten je Paket (`packageMinutes`) werden in V1 nicht abgefragt.
 - **Geprüft nur im Chromium-Emulator** (Playwright, Touch-Emulation, quer 1180×820 und hochkant 820×1180, `E2E_ONLY=daily`). Nicht geprüft: echtes iPad-Safari (Tippen vs. Scrollen in der langen Tagesliste, Bildschirmtastatur im Minutenfeld, `scrollIntoView` beim Öffnen der Reflexion, Sheets/Dialoge, Safe-Areas am Gerät).
 
+## Phase 7 – Wochenbuch und Entwicklung (Stufe 1: Logik)
+- **Eine Wochenreflexion je Woche** (ID `wochenreflexion:<weekId>`), freiwillig; Überspringen und leere Patches legen nichts an; nicht für künftige Wochen. „Alles ungefähr genauso“ und „Das weiß ich noch nicht“ stehen nur allein. Ausgewählte Ideen erscheinen bei der nächsten Montagsplanung wieder (ausblendbar, `showInPlanning`).
+- **Wochenrückblick:** Pflichtaufgabe geschafft, wenn alle Pakete geschafft; Pflicht/freiwillig/Fächer/Tage getrennt, nur Zahlen, keine Prozent, keine Bewertung. „Angegeben“ (Zeit, Lernorte) nur aus Tagesreflexionen, geplant und angegeben immer getrennt.
+- **Wochenbuch:** lokal aus Snapshots und Planung, kein `fetch` (Test mit abgeschaltetem Netz). Wochen mit Inhalt bis einschließlich laufender Woche, neueste zuerst, keine Ranglisten.
+- **Meine Entdeckungen:** sechs feste Regeln (`pausen-geholfen`, `eigener-plan-geholfen`, `kleine-pakete`, `ruhe-geholfen`, `bewegung-geholfen`, `nachfragen-geholfen`), Mindestmenge ≥ 3 Angaben aus ≥ 2 Wochen in 84 Tagen, höchstens 1 offener Vorschlag, ≥ 14 Tage Abstand. Abgelehnt/gelöscht: Regel pausiert 56 Tage, danach zählen nur neuere Angaben; gelöscht entfernt den Text, nur ein textloser Merkzettel in `AppSettings` bleibt. Ändern = angenommen, eigene Entdeckungen möglich. Wünsche („morgen mehr Pausen“) zählen nicht als „hat geholfen“.
+- **Langfristige Entwicklung:** Nachfrage frühestens 28 Tage nach dem letzten Snapshot, „Später“ = 14 Tage; höchstens 3 Lernfragen + 2 Fächer, Texte aus den Onboarding-Fragen. Vergleich erste ↔ jüngste Antwort, „verändert“ = anderer Smiley, keine Scores, kein besser/schlechter. „Hilfe holen“ bewusst unter Aufgabenerledigung, nicht Selbstständigkeit.
+- Neue Felder additiv/optional, keine DB-Migration; Backup nimmt sie mit.
+
 ## Offen / noch zu entscheiden
 - Drag-and-drop-Ansatz im Kalender (Phase 2): Bibliothek (z. B. dnd-kit) oder eigene
   Pointer-Events. Kriterium: zuverlässiges Touch-Verhalten auf iPad-Safari ohne
