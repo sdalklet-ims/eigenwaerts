@@ -79,7 +79,7 @@ export function DayTimeline({ items, weekend = false, emptyText, onToggleDone, o
   return (
     <ol className="daily-timeline">
       {sortByTime(items).map((item) => (
-        <li key={item.id} className="daily-timeline__row">
+        <li key={item.id} className="daily-timeline__row" data-day-item={item.id} data-kind={item.kind}>
           <span className="daily-timeline__time">
             {item.timeLabel ?? (item.kind === 'pruefung' ? '' : 'ohne Uhrzeit')}
           </span>
@@ -99,7 +99,8 @@ interface ItemHandlers {
 function DayItemCard({ item, handlers, nested = false }: { item: DayItemView; handlers: ItemHandlers; nested?: boolean }) {
   const { kind } = item;
 
-  if (kind === 'pruefung') {
+  // Klassenarbeit ohne Uhrzeit: nur ein Tageshinweis. Mit Uhrzeit: Karte mit dem Beginn (keine Dauer).
+  if (kind === 'pruefung' && !item.timeLabel) {
     return <ExamDayHint title={item.title} subjectColorVar={item.subjectColorVar} />;
   }
 
@@ -118,7 +119,7 @@ function DayItemCard({ item, handlers, nested = false }: { item: DayItemView; ha
         {item.nested && item.nested.length > 0 ? (
           <ul className="daily-hort__list">
             {item.nested.map((child) => (
-              <li key={child.id}>
+              <li key={child.id} data-day-item={child.id} data-kind={child.kind}>
                 <DayItemCard item={child} handlers={handlers} nested />
               </li>
             ))}

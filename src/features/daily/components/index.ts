@@ -3,6 +3,7 @@ export type {
   DayItemKind,
   DayItemStatus,
   OpenItemView,
+  OpenItemLabels,
   DayProgressLine,
   ReflectionSummaryItem,
   WorkMinutesValue,

@@ -728,3 +728,114 @@
   font-weight: var(--font-weight-semibold);
   overflow-wrap: anywhere;
 }
+
+/* ------------------------------------------------------------------ Bildschirm „Heute“ (Stufe 2) */
+.daily-screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding-bottom: var(--space-8);
+}
+
+.daily-screen > .daily-head {
+  margin-bottom: 0;
+}
+
+.daily-screen__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.daily-screen__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.daily-screen__note {
+  margin: 0;
+}
+
+.daily-screen__reflect-entry {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.daily-screen__summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Klassenarbeiten ohne Uhrzeit: Tageshinweis, keine Zeitspanne */
+.daily-exams {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.daily-exams__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+
+.daily-exams__time {
+  font-size: var(--text-sm);
+}
+
+/* Geplant / Gearbeitet: nur neutrale Zahlen */
+.daily-plan-actual {
+  padding: var(--space-2) var(--space-4);
+  border-left: var(--line-width) solid var(--color-line);
+}
+
+.daily-plan-actual__line {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+}
+
+.daily-plan-actual__note {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+}
+
+.daily-reflect-flow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.daily-reflect-flow__intro {
+  max-width: 720px;
+  width: 100%;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.daily-reflect-flow__later {
+  display: flex;
+  justify-content: center;
+}
+
+/* Rückgängig direkt im Hinweis */
+.toast__action {
+  pointer-events: auto;
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  border: var(--line-width) solid var(--color-ink);
+  border-radius: var(--radius-sm);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-weight: var(--font-weight-bold);
+}
+

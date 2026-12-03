@@ -1,6 +1,6 @@
 // Startet die gebaute App mit `vite preview` und fuehrt die Browser-Tests aus.
 // Aufruf: npm run test:e2e   (baut vorher mit npm run build)
-// Nur ein Teil: E2E_ONLY=calendar|homework|profile|exams (E2E_GREP=<Muster> fuer einzelne Arbeiten-Tests);
+// Nur ein Teil: E2E_ONLY=calendar|homework|profile|exams|daily (E2E_GREP=<Muster> fuer einzelne Arbeiten-Tests);
 // Screenshots: E2E_SHOTS=<Ordner>
 // Nur lokal: Playwright wird global erwartet (require('playwright')), nur Chromium.
 // Bewusst NICHT Teil der GitHub-Action (dort sind keine Browser garantiert).
@@ -68,6 +68,10 @@ try {
   if (!only || only === 'exams') {
     const { runExamTests } = await import('./exams.e2e.mjs');
     failed += await runExamTests(BASE_URL);
+  }
+  if (!only || only === 'daily') {
+    const { runDailyTests } = await import('./daily.e2e.mjs');
+    failed += await runDailyTests(BASE_URL);
   }
 } catch (error) {
   console.error(error);

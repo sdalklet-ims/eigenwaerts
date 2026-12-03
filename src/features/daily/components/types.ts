@@ -52,6 +52,15 @@ export type OpenItemView = {
   deadlineNote: string | null;
   /** Seitenangabe, z. B. "S. 24–25". */
   pagesLabel?: string;
+  /** false blendet „Zurück zu Noch einzuplanen“ aus (z. B. wenn es gar nicht eingeplant ist). Standard true. */
+  canReturnToUnplanned?: boolean;
+};
+
+/** Beschriftungen der drei Wege für eine offene Aufgabe (Texte kommen von außen). */
+export type OpenItemLabels = {
+  newTime: string;
+  otherDay: string;
+  back: string;
 };
 
 /** Eine Zeile der Tagesübersicht, z. B. „3 von 5 Mathepaketen geschafft“. */

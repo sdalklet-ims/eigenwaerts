@@ -107,9 +107,9 @@ Sinne der Vision treffen und dokumentieren.
 - [x] Phase 3 Aufgabenverwaltung (Wochenplan-Update + lokaler JSON-Import, manuelle Aufgaben, Schere, Zeitschätzung, Pakete, Leiste „Noch einzuplanen“, Status, Konflikte; 218 Unit- + 38 Browser-Tests, nur Chromium-Emulation)
 - [x] Phase 4 Onboarding und Profil (Kennenlernreise mit Zwischenspeicherung, Tab „Ich“: Profil, Einstellungen, Personalisierung, Lernprofil, Datensicherung/Zurückspielen/Löschen, Lieblingsfarbe live, Profilbild nur lokal; 291 Unit- + 60 Browser-Tests, nur Chromium-Emulation)
 - [x] Phase 5 Klassenarbeiten (Tab „Arbeiten“, Lernpakete aus Themen bzw. freier Eingabe, Tageshinweis/Zeitmarke ohne erfundene Uhrzeit, Selbsteinschätzung, Prüfungsreflexion ohne Noten, Rückgriff, Konflikte; 347 Unit- + 80 Browser-Tests, nur Chromium-Emulation)
-- [ ] Phase 6 Tagesansicht und Reflexion
+- [x] Phase 6 Tagesansicht und Reflexion (Tab „Heute“: Tagesliste mit Hort-Verschachtelung, Abhaken, offene Aufgaben mit drei Wegen ohne Automatik, Fortschrittszeilen ohne Prozent, freiwillige Tagesreflexion inkl. Arbeitszeit, Zusammenfassung; 399 Unit- + 102 Browser-Tests, nur Chromium-Emulation)
 - [ ] Phase 7 Wochenbuch und Entwicklung
 - [ ] Phase 8 PWA-Feinschliff, QA, Doku
 
-Offene Punkte: Phase 5 (Ziehen von Lernpaketen, Zeitmarke antippen, Datum-/Zeitfelder) nur im Emulator geprüft; Foto-/Dateiauswahl, Download/Teilen-Menü und Bildschirmtastatur auf iPad-Safari (Phase 4); Phase-2/3-Interaktion (inkl. Ziehen aus der Paketleiste, Dateiauswahl, Dialoge) (Long-Press vs. Scrollen, Dialoge, Tastatur) nur im Chromium-Emulator geprüft; Test auf echtem iPad (Safari, Touch-Drag/Scroll-Konflikte) steht aus;
+Offene Punkte: Phase 6 (Tippen vs. Scrollen in der Tagesliste, Minutenfeld mit Bildschirmtastatur, Sheets/Dialoge, Safe-Areas) nur im Emulator geprüft; Phase 5 (Ziehen von Lernpaketen, Zeitmarke antippen, Datum-/Zeitfelder) nur im Emulator geprüft; Foto-/Dateiauswahl, Download/Teilen-Menü und Bildschirmtastatur auf iPad-Safari (Phase 4); Phase-2/3-Interaktion (inkl. Ziehen aus der Paketleiste, Dateiauswahl, Dialoge) (Long-Press vs. Scrollen, Dialoge, Tastatur) nur im Chromium-Emulator geprüft; Test auf echtem iPad (Safari, Touch-Drag/Scroll-Konflikte) steht aus;
 GitHub Pages muss in den Repo-Einstellungen auf „GitHub Actions“ als Quelle gestellt werden.
