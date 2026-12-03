@@ -165,6 +165,7 @@ npm run preview
 | `npm test` | Unit-Tests mit Vitest (einmaliger Lauf) |
 | `npm run test:watch` | Vitest im Watch-Modus |
 | `npm run test:e2e` | Baut die App und führt die Browser-Tests aus |
+| `npm run smoke` | Prüft nach `npm run build`, dass alle Pfade unter `/eigenwaerts/` erreichbar sind, `data/` nicht im Precache liegt und keine fremden Adressen im Build stehen |
 
 Vor jedem Commit müssen `npm run typecheck` und `npm test` grün sein.
 
