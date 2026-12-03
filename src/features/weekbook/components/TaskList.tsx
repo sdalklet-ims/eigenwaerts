@@ -19,6 +19,7 @@ export function TaskList({ tasks, emptyText }: TaskListProps) {
       {tasks.map((task) => (
         <li
           key={task.id}
+          data-task={task.id}
           className={`wbk-task wbk-task--${task.status}`}
           style={colorStyle(task.subjectColorVar)}
         >
@@ -35,6 +36,27 @@ export function TaskList({ tasks, emptyText }: TaskListProps) {
               )}
               {task.dateLabel ? <span>{task.dateLabel}</span> : null}
             </p>
+            {task.notes && task.notes.length > 0 ? (
+              <p className="wbk-task__notes">
+                {task.notes.map((note) => (
+                  <span key={note}>{note}</span>
+                ))}
+              </p>
+            ) : null}
+            {task.packages && task.packages.length > 0 ? (
+              <ul className="wbk-task__packages">
+                {task.packages.map((pkg) => (
+                  <li key={pkg.id} className={`wbk-pkg wbk-pkg--${pkg.status}`} data-package={pkg.id}>
+                    <StatusSymbol status={pkg.status} size={18} />
+                    <span className="wbk-pkg__body">
+                      <span className="wbk-pkg__title">{pkg.title}</span>
+                      {pkg.detail ? <span className="wbk-pkg__detail">{pkg.detail}</span> : null}
+                    </span>
+                    <span className="wbk-pkg__status">{STATUS_TEXT[pkg.status]}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </div>
           <span className="wbk-task__status">{STATUS_TEXT[task.status]}</span>
         </li>

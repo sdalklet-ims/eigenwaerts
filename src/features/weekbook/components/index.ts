@@ -9,6 +9,7 @@ export type {
   MiniCalendarView,
   WeekCardView,
   WeekTaskView,
+  WeekTaskPackageView,
   ReflectionAnswerView,
   InsightStatus,
   InsightView,
@@ -37,8 +38,8 @@ export { TaskList } from './TaskList';
 export type { TaskListProps } from './TaskList';
 export { ReflectionAnswers } from './ReflectionAnswers';
 export type { ReflectionAnswersProps } from './ReflectionAnswers';
-export { InsightCard, INSIGHT_STATUS_TEXT } from './InsightCard';
-export type { InsightCardProps } from './InsightCard';
+export { InsightCard, INSIGHT_STATUS_TEXT, INSIGHT_CARD_LABELS } from './InsightCard';
+export type { InsightCardProps, InsightCardLabels, InsightCardAction } from './InsightCard';
 export { InsightList } from './InsightList';
 export type { InsightListProps } from './InsightList';
 export { InsightsEmpty, INSIGHTS_EMPTY_TEXT } from './InsightsEmpty';

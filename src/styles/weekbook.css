@@ -958,3 +958,335 @@
     transform: none;
   }
 }
+
+/* ================================================================== Oberflächen (Phase 7, Stufe 2) */
+.wbk-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.wbk-quiet {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: var(--line-height-base);
+}
+
+.wbk-sublabel {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.wbk-notice {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-sage);
+  font-weight: var(--font-weight-bold);
+}
+
+.wbk-lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0 0 0 var(--space-5);
+  font-size: var(--text-base);
+  line-height: 1.4;
+}
+
+.wbk-lines li {
+  overflow-wrap: anywhere;
+}
+
+.wbk-sum__note {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+}
+
+.wbk-back {
+  align-self: flex-start;
+  padding-left: 0;
+}
+
+/* Liste der Wochenbuch-Seiten */
+.wbk-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-6);
+  padding-top: var(--space-3);
+}
+
+.wbk-card__note {
+  align-self: flex-start;
+  margin: 0;
+  padding: 2px var(--space-2);
+  border: var(--line-width) dashed var(--color-ink);
+  border-radius: 999px;
+  background: var(--color-sky);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.wbk-card .wbk-mini__grid {
+  height: 140px;
+}
+
+/* Wochendetail */
+.wbk-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.wbk-detail__title {
+  margin: 0;
+  outline: none;
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-extrabold);
+  line-height: var(--line-height-tight);
+}
+
+.wbk-detail__mini .wbk-mini__grid {
+  height: 220px;
+}
+
+.wbk-detail__summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.wbk-task__notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  font-style: italic;
+}
+
+.wbk-task__packages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wbk-pkg {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  border-top: 1px dashed var(--color-line);
+  font-size: var(--text-sm);
+}
+
+.wbk-pkg__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wbk-pkg__title {
+  font-weight: var(--font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.wbk-pkg__status {
+  flex: 0 0 auto;
+  font-weight: var(--font-weight-bold);
+}
+
+.wbk-exams {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wbk-exam {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: var(--line-width) solid var(--color-line);
+  border-left: 8px solid var(--color-butter);
+  border-radius: var(--radius-sm);
+}
+
+.wbk-exam__title,
+.wbk-exam__topics,
+.wbk-exam__reflection {
+  margin: 0;
+}
+
+.wbk-exam__title {
+  font-weight: var(--font-weight-bold);
+}
+
+.wbk-exam__topics,
+.wbk-exam__reflection {
+  font-size: var(--text-sm);
+}
+
+.wbk-day-reflection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-bottom: 1px dashed var(--color-line);
+}
+
+.wbk-day-reflection:last-child {
+  border-bottom: 0;
+}
+
+.wbk-day-reflection__day {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.wbk-book__body > .wbk-btn {
+  margin-top: var(--space-3);
+}
+
+/* Rückblick-Panel und Reflexion */
+.wbk-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.wbk-week-label {
+  font-weight: var(--font-weight-bold);
+}
+
+.wbk-flow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.wbk-flow__message {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-butter);
+}
+
+.wbk-flow__later {
+  align-self: flex-start;
+}
+
+/* Ideen der Vorwoche im Wochenkalender */
+.wbk-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: var(--line-width) dashed var(--color-ink);
+  border-radius: var(--radius-md);
+  background: var(--color-butter);
+}
+
+.wbk-ideas__body {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.wbk-ideas__lead {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+}
+
+.wbk-ideas__list {
+  margin: var(--space-1) 0;
+  padding-left: var(--space-6);
+}
+
+.wbk-ideas__hint {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.wbk-ideas__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Entdeckungen */
+.wbk-insights__suggestion,
+.wbk-insights__mine {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Entwicklung */
+.wbk-dev {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-2);
+}
+
+.wbk-dev__title {
+  margin: 0;
+  padding-bottom: var(--space-2);
+  border-bottom: var(--line-width) solid var(--color-line);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.wbk-dev__subtitle {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+}
+
+.wbk-invite__hint {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.wbk-invite__actions .wbk-btn {
+  min-width: 120px;
+}
+
+/* Kurze Pakete und Arbeiten in der Miniatur sichtbar halten (rein dekorativ). */
+.wbk-mini__block--aufgabe,
+.wbk-mini__block--lernen,
+.wbk-mini__block--pruefung {
+  z-index: 1;
+  min-height: 14px;
+}
+
+.wbk-mini__block--aufgabe .wbk-check,
+.wbk-mini__block--lernen .wbk-check {
+  margin-top: 0;
+}
+
+.wbk-task:has(.wbk-task__packages) {
+  align-items: flex-start;
+}
+
+.wbk-task:has(.wbk-task__packages) > .wbk-status {
+  margin-top: 2px;
+}
+
+.wbk-dev .wbk-cmp__title {
+  font-size: var(--text-lg);
+}

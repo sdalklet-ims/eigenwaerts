@@ -538,22 +538,15 @@ test(
   { data: kw49Server() },
 );
 
-test('Ich-Tab: alle Kacheln öffnen, Platzhalter ehrlich, Touch-Ziele groß genug', async ({ page }) => {
+test('Ich-Tab: alle Kacheln öffnen, keine Platzhalter mehr, Touch-Ziele groß genug', async ({ page }) => {
   await openTab(page, 'ich');
   await shot(page, '80-ich');
   const sizes = await page.locator('.me-tile').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
   assert.equal(sizes.length, 7);
   assert.ok(sizes.every((h) => h >= 48));
-  for (const id of ['wochenbuch', 'entdeckungen']) {
-    await page.locator(`[data-tile="${id}"]`).click();
-    const s = page.locator(`dialog[data-sheet="${id}"]`);
-    await s.waitFor();
-    assert.match(await s.innerText(), /späteren Version/);
-    await shot(page, `81-${id}`);
-    await s.locator('[data-action="close"]').click();
-    await s.waitFor({ state: 'detached' });
-  }
-  for (const id of ['profil', 'personalisierung', 'lernprofil', 'sicherung', 'einstellungen']) {
+  // Wochenbuch und Entdeckungen sind seit Phase 7 echte Bereiche (keine Platzhalter mehr).
+  for (const id of ['wochenbuch', 'entdeckungen']) assert.doesNotMatch(await page.locator(`[data-tile="${id}"]`).innerText(), /Kommt später/);
+  for (const id of ['profil', 'personalisierung', 'lernprofil', 'sicherung', 'einstellungen', 'wochenbuch', 'entdeckungen']) {
     await page.locator(`[data-tile="${id}"]`).click();
     const s = page.locator(`dialog[data-sheet="${id}"]`);
     await s.waitFor();

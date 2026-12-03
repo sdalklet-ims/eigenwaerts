@@ -91,6 +91,8 @@ export interface WeekCardView {
   lines: string[];
   /** true = es gibt einen Wochenrückblick. */
   hasReflection: boolean;
+  /** Kurzer Zusatz im Kopf, z. B. „Läuft gerade“. */
+  note?: string;
   calendar: MiniCalendarView;
 }
 
@@ -105,6 +107,19 @@ export interface WeekTaskView {
   required?: boolean;
   /** Abgabe- oder Termintext, z. B. „Abgabe Fr 4. Dez“. */
   dateLabel?: string;
+  /** Zusätzliche sachliche Hinweise, z. B. „Steht nicht mehr im Wochenplan“. */
+  notes?: string[];
+  /** Pakete der Aufgabe (eingerückt), jeweils mit Status. */
+  packages?: WeekTaskPackageView[];
+}
+
+/** Ein Paket einer Aufgabe im Wochendetail. */
+export interface WeekTaskPackageView {
+  id: string;
+  title: string;
+  status: WeekItemStatus;
+  /** z. B. „Mi, 2. Dez · 14:00–14:30“ oder „Nicht eingeplant“. */
+  detail?: string;
 }
 
 /** Eine Frage mit Antwort aus dem Wochenrückblick. answer null = nicht beantwortet. */
@@ -136,6 +151,8 @@ export interface ProgressDimensionView {
   label: string;
   start: ProgressRating | null;
   now: ProgressRating | null;
+  /** Eigener neutraler Hinweis; fehlt er, gilt der Standardtext. */
+  note?: string;
 }
 
 /** Eine Option einer Mehrfachauswahl. */

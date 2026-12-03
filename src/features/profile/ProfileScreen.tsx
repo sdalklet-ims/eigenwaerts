@@ -5,7 +5,6 @@ import { useState } from 'react';
 import '../../styles/onboarding.css';
 import '../../styles/planner.css';
 import '../../styles/profile.css';
-import { Sheet } from '../calendar/ui/Sheet';
 import { AvatarView } from '../onboarding/components';
 import { greeting, nameOrNull } from './logic';
 import { BackupSheet } from './ui/BackupSheet';
@@ -15,26 +14,10 @@ import { PersonalizeSheet } from './ui/PersonalizeSheet';
 import { ProfileSheet } from './ui/ProfileSheet';
 import { SettingsSheet } from './ui/SettingsSheet';
 import { useProfile } from './useProfile';
+import { INSIGHT_TEXTS, INSIGHT_UI_TEXTS, WEEKBOOK_TEXTS, WEEKBOOK_UI_TEXTS } from '../weekbook/logic';
+import { CheckInInvite, CheckInSheet, InsightsSheet, WeekbookSheet, useLearningCheckIn, usePostponeCheckIn } from '../weekbook/ui';
 
-type TileId = 'profil' | 'einstellungen' | 'personalisierung' | 'lernprofil' | 'wochenbuch' | 'entdeckungen' | 'sicherung';
-
-/** Ehrliche Platzhalter: diese Bereiche kommen in Phase 7. */
-export const COMING_SOON = {
-  wochenbuch: {
-    title: '📔 Mein Wochenbuch',
-    text: [
-      'Hier entsteht dein Wochenbuch. Am Ende einer Woche kannst du hier festhalten, was gut lief und was du dir für die nächste Woche merken möchtest.',
-      'Das kommt in einer späteren Version von eigenwärts. Bis dahin gibt es hier noch nichts zu sehen.',
-    ],
-  },
-  entdeckungen: {
-    title: '🔍 Meine Entdeckungen',
-    text: [
-      'Hier kannst du später sammeln, was du über dein Lernen herausfindest – nur aus dem, was du selbst eingetragen hast. Du entscheidest, ob eine Entdeckung für dich stimmt.',
-      'Das kommt in einer späteren Version von eigenwärts. Noch gibt es hier nichts.',
-    ],
-  },
-} as const;
+type TileId = 'profil' | 'einstellungen' | 'personalisierung' | 'lernprofil' | 'wochenbuch' | 'entdeckungen' | 'sicherung' | 'entwicklung';
 
 export function ProfileScreen() {
   const { state } = useProfile();
@@ -42,14 +25,16 @@ export function ProfileScreen() {
   const p = state.profile;
   const name = nameOrNull(p?.firstName);
   const last = state.settings.lastBackupAt;
+  const { checkIn, reload: reloadCheckIn } = useLearningCheckIn();
+  const postpone = usePostponeCheckIn();
 
-  const tiles: { id: TileId; icon: string; title: string; text: string; later?: boolean }[] = [
+  const tiles: { id: Exclude<TileId, 'entwicklung'>; icon: string; title: string; text: string }[] = [
     { id: 'profil', icon: '🙂', title: 'Mein Profil', text: 'Name, Alter, Klasse, Interessen und Bild' },
     { id: 'einstellungen', icon: '⚙️', title: 'Einstellungen', text: 'Tageszeiten und Länge einer Lernzeit' },
     { id: 'personalisierung', icon: '🎨', title: 'Personalisierung', text: 'Lieblingsfarbe und Fächer' },
     { id: 'lernprofil', icon: '🌱', title: 'Lernprofil', text: 'Deine Antworten zu „Wie ich lerne“' },
-    { id: 'wochenbuch', icon: '📔', title: 'Mein Wochenbuch', text: 'Kommt später', later: true },
-    { id: 'entdeckungen', icon: '🔍', title: 'Meine Entdeckungen', text: 'Kommt später', later: true },
+    { id: 'wochenbuch', icon: '📔', title: WEEKBOOK_TEXTS.title, text: WEEKBOOK_UI_TEXTS.tile },
+    { id: 'entdeckungen', icon: '🔍', title: INSIGHT_TEXTS.title, text: INSIGHT_UI_TEXTS.tile },
     {
       id: 'sicherung',
       icon: '💾',
@@ -58,7 +43,11 @@ export function ProfileScreen() {
     },
   ];
 
-  const close = () => setOpen(null);
+  const close = () => {
+    setOpen(null);
+    reloadCheckIn(); // z. B. nach neuen Antworten im Lernprofil
+  };
+  const showInvite = checkIn?.due === true && checkIn.questions.length > 0;
 
   return (
     <section className="me" aria-labelledby="me-title" data-status={state.status}>
@@ -72,10 +61,21 @@ export function ProfileScreen() {
         </div>
       </header>
 
+      {showInvite && (
+        <div className="me__invite">
+          <CheckInInvite
+            onAccept={() => setOpen('entwicklung')}
+            onLater={() => {
+              void postpone().then(reloadCheckIn);
+            }}
+          />
+        </div>
+      )}
+
       <ul className="me__tiles">
         {tiles.map((t) => (
           <li key={t.id}>
-            <button type="button" className={`me-tile me-tile--${t.id}${t.later ? ' me-tile--later' : ''}`} data-tile={t.id} onClick={() => setOpen(t.id)}>
+            <button type="button" className={`me-tile me-tile--${t.id}`} data-tile={t.id} onClick={() => setOpen(t.id)}>
               <span className="me-tile__icon" aria-hidden="true">
                 {t.icon}
               </span>
@@ -93,20 +93,13 @@ export function ProfileScreen() {
       {open === 'personalisierung' && <PersonalizeSheet onClose={close} />}
       {open === 'lernprofil' && <LearningSheet onClose={close} />}
       {open === 'sicherung' && <BackupSheet onClose={close} />}
-      {(open === 'wochenbuch' || open === 'entdeckungen') && (
-        <Sheet name={open} title={COMING_SOON[open].title} onClose={close}>
-          {COMING_SOON[open].text.map((line) => (
-            <p key={line} className="sheet__text">
-              {line}
-            </p>
-          ))}
-          <div className="sheet__actions">
-            <span />
-            <button type="button" className="btn btn--primary" data-action="close" onClick={close}>
-              Okay
-            </button>
-          </div>
-        </Sheet>
+      {open === 'wochenbuch' && <WeekbookSheet onClose={close} />}
+      {open === 'entdeckungen' && <InsightsSheet onClose={close} />}
+      {open === 'entwicklung' && checkIn && (
+        <CheckInSheet
+          questions={checkIn.questions}
+          onClose={close}
+        />
       )}
     </section>
   );

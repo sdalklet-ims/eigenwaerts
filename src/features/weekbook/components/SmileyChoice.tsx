@@ -12,20 +12,22 @@ export interface SmileyChoiceProps {
   onChange: (value: SmileyValue) => void;
   /** Hinweis unter der Frage. */
   hint?: string;
+  /** Eigene Beschriftungen je Smiley (Standard: Eher nicht · Geht so · Ja). */
+  options?: ReadonlyArray<{ value: SmileyValue; symbol: string; label: string }>;
 }
 
 /**
  * Drei große Smileys (😕 Eher nicht · 😐 Geht so · 😊 Ja). Die Auswahl steht als Rahmen
  * und Haken dar, nicht nur als Farbe. Jede Fläche ist mindestens 48 px hoch.
  */
-export function SmileyChoice({ question, value, onChange, hint }: SmileyChoiceProps) {
+export function SmileyChoice({ question, value, onChange, hint, options = SMILEY_OPTIONS }: SmileyChoiceProps) {
   const groupName = useId();
   return (
     <fieldset className="wbk-smiley">
       <legend className="wbk-smiley__question">{question}</legend>
       {hint ? <p className="wbk-smiley__hint">{hint}</p> : null}
       <div className="wbk-smiley__row">
-        {SMILEY_OPTIONS.map((option) => {
+        {options.map((option) => {
           const selected = value === option.value;
           return (
             <label

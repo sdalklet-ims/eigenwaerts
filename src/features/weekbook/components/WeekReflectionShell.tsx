@@ -20,6 +20,8 @@ export interface WeekReflectionShellProps {
   title?: string;
   /** Hinweistext unter der Frage. */
   note?: string;
+  /** Beschriftungen der Knöpfe. */
+  labels?: Partial<{ back: string; skip: string; next: string; finish: string }>;
 }
 
 /**
@@ -36,7 +38,9 @@ export function WeekReflectionShell({
   isLast = false,
   title = 'Kurz zurückschauen',
   note = WEEK_REFLECTION_NOTE,
+  labels,
 }: WeekReflectionShellProps) {
+  const l = { back: 'Zurück', skip: 'Überspringen', next: 'Weiter', finish: 'Fertig', ...labels };
   const titleId = useId();
   const headRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
@@ -80,11 +84,11 @@ export function WeekReflectionShell({
 
       <footer className="wbk-reflect__actions">
         {onBack && step > 1 ? (
-          <button type="button" className="wbk-btn wbk-btn--quiet" onClick={onBack}>Zurück</button>
+          <button type="button" className="wbk-btn wbk-btn--quiet" data-action="reflect-back" onClick={onBack}>{l.back}</button>
         ) : null}
-        <button type="button" className="wbk-btn wbk-btn--quiet" onClick={onSkip}>Überspringen</button>
-        <button type="button" className="wbk-btn wbk-btn--primary wbk-reflect__next" onClick={onNext}>
-          {isLast ? 'Fertig' : 'Weiter'}
+        <button type="button" className="wbk-btn wbk-btn--quiet" data-action="reflect-skip" onClick={onSkip}>{l.skip}</button>
+        <button type="button" className="wbk-btn wbk-btn--primary wbk-reflect__next" data-action="reflect-next" onClick={onNext}>
+          {isLast ? l.finish : l.next}
         </button>
       </footer>
     </section>

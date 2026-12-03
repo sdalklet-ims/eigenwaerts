@@ -11,6 +11,14 @@ export interface ProgressComparisonProps {
   dimensions: ProgressDimensionView[];
   /** Überschrift, Standard „Früher und heute“. */
   title?: string;
+  /** Beschriftung der ersten Spalte, Standard „Am Anfang“. */
+  earlierLabel?: string;
+  /** Beschriftung der zweiten Spalte, Standard „Heute“. */
+  nowLabel?: string;
+  /** Text ohne Einträge. */
+  emptyText?: string;
+  /** Text für eine fehlende Antwort. */
+  unansweredText?: string;
 }
 
 function ratingText(rating: ProgressRating): string {
@@ -27,7 +35,7 @@ function sameRating(a: ProgressRating, b: ProgressRating): boolean {
   return false;
 }
 
-function RatingCell({ rating, label }: { rating: ProgressRating | null; label: string }) {
+function RatingCell({ rating, label, unanswered }: { rating: ProgressRating | null; label: string; unanswered: string }) {
   return (
     <div className="wbk-cmp__cell">
       <dt className="wbk-cmp__when">{label}</dt>
@@ -38,26 +46,32 @@ function RatingCell({ rating, label }: { rating: ProgressRating | null; label: s
             <span>{ratingText(rating)}</span>
           </>
         ) : (
-          <span className="wbk-cmp__open">Nicht beantwortet</span>
+          <span className="wbk-cmp__open">{unanswered}</span>
         )}
       </dd>
     </div>
   );
 }
 
-function DimensionRow({ dimension }: { dimension: ProgressDimensionView }) {
+interface RowLabels {
+  earlier: string;
+  now: string;
+  unanswered: string;
+}
+
+function DimensionRow({ dimension, labels }: { dimension: ProgressDimensionView; labels: RowLabels }) {
   const titleId = useId();
   const { start, now } = dimension;
   // Nur wenn beide Werte da sind, gibt es einen Zusatz. Ohne Farbe, ohne Pfeil, ohne Wertung.
   const note =
-    start && now ? (sameRating(start, now) ? PROGRESS_SAME_TEXT : PROGRESS_CHANGED_TEXT) : null;
+    start && now ? (dimension.note ?? (sameRating(start, now) ? PROGRESS_SAME_TEXT : PROGRESS_CHANGED_TEXT)) : null;
 
   return (
-    <section className="wbk-cmp__dim" aria-labelledby={titleId}>
+    <section className="wbk-cmp__dim" aria-labelledby={titleId} data-dimension={dimension.id}>
       <h3 id={titleId} className="wbk-cmp__label">{dimension.label}</h3>
       <dl className="wbk-cmp__pair">
-        <RatingCell rating={start} label="Am Anfang" />
-        <RatingCell rating={now} label="Heute" />
+        <RatingCell rating={start} label={labels.earlier} unanswered={labels.unanswered} />
+        <RatingCell rating={now} label={labels.now} unanswered={labels.unanswered} />
       </dl>
       {note ? <p className="wbk-cmp__note">{note}</p> : null}
     </section>
@@ -65,15 +79,23 @@ function DimensionRow({ dimension }: { dimension: ProgressDimensionView }) {
 }
 
 /** Früher und heute je Dimension, nebeneinander und ohne Pfeil oder Wertung. */
-export function ProgressComparison({ dimensions, title = 'Früher und heute' }: ProgressComparisonProps) {
+export function ProgressComparison({
+  dimensions,
+  title = 'Früher und heute',
+  earlierLabel = 'Am Anfang',
+  nowLabel = 'Heute',
+  emptyText = PROGRESS_EMPTY_TEXT,
+  unansweredText = 'Nicht beantwortet',
+}: ProgressComparisonProps) {
   const headingId = useId();
+  const labels: RowLabels = { earlier: earlierLabel, now: nowLabel, unanswered: unansweredText };
   return (
     <section className="wbk-cmp" aria-labelledby={headingId}>
       <h2 id={headingId} className="wbk-cmp__title">{title}</h2>
       {dimensions.length === 0 ? (
-        <p className="wbk-empty__text">{PROGRESS_EMPTY_TEXT}</p>
+        <p className="wbk-empty__text">{emptyText}</p>
       ) : (
-        dimensions.map((dimension) => <DimensionRow key={dimension.id} dimension={dimension} />)
+        dimensions.map((dimension) => <DimensionRow key={dimension.id} dimension={dimension} labels={labels} />)
       )}
     </section>
   );

@@ -310,3 +310,94 @@ export const DEVELOPMENT_GROUP_TITLES = {
   selbststaendigkeit: 'Was ich alleine mache',
   aufgabenerledigung: 'Wie ich meine Aufgaben mache',
 } as const;
+
+// ------------------------------------------------------------------ Oberfläche (Phase 7, Stufe 2)
+
+/** „Mi, 2. Dez“ – leer bei ungueltigem Datum. */
+export function shortDayText(date: IsoDate): string {
+  const d = parseIsoDate(date);
+  if (!d) return '';
+  const weekday = WEEKDAY_SHORT[(d.getUTCDay() + 6) % 7] ?? '';
+  return `${weekday}, ${formatShortDate(date)}`;
+}
+
+/** „Abgabe Fr, 4. Dez“. */
+export function dueDateText(date: IsoDate): string {
+  return `Abgabe ${shortDayText(date)}`;
+}
+
+/** „Mi, 2. Dez · 10:00 Uhr“ bzw. „Mi, 2. Dez · Uhrzeit unbekannt“ (nie erfunden). */
+export function examWhenText(date: IsoDate, time: string | null): string {
+  return `${shortDayText(date)} · ${time ? `${time} Uhr` : WEEKBOOK_TEXTS.examTimeUnknown}`;
+}
+
+/** „Mi, 2. Dez · 14:00–14:30“ bzw. „Nicht eingeplant“. */
+export function packageWhenText(scheduled: { date: IsoDate; startTime: string; endTime: string } | null): string {
+  return scheduled ? `${shortDayText(scheduled.date)} · ${scheduled.startTime}–${scheduled.endTime}` : WEEKBOOK_TEXTS.notScheduled;
+}
+
+/** „Geschätzt: 30 Min“. */
+export function packageMinutesText(minutes: number): string {
+  return `Geschätzt: ${formatMinutes(minutes)}`;
+}
+
+export const WEEKBOOK_UI_TEXTS = {
+  tile: 'Deine Wochen zum Nachschauen',
+  open: 'Woche ansehen',
+  back: 'Zurück zur Übersicht',
+  close: 'Fertig',
+  loading: 'Einen Moment …',
+  error: 'Das hat gerade nicht geklappt. Du kannst es gleich noch einmal probieren.',
+  retry: 'Noch einmal versuchen',
+  reflectionMissing: 'Für diese Woche gibt es noch keinen Wochenrückblick. Du kannst jederzeit zurückschauen.',
+  examReflection: 'Rückblick zur Arbeit ausgefüllt',
+  examTopics: 'Themen',
+  withdrawnNote: 'Steht nicht mehr im Wochenplan',
+  manualTask: 'Selbst eingetragen',
+  development: 'Meine Entwicklung',
+  openReview: 'Wochenrückblick ansehen',
+  numbers: 'Deine Woche in Zahlen',
+} as const;
+
+export const REVIEW_UI_TEXTS = {
+  button: 'Wochenrückblick',
+  close: 'Schließen',
+  back: 'Zurück',
+  finish: 'Fertig',
+  note: 'Alles ist freiwillig. Jede Antwort ist in Ordnung.',
+  answersTitle: 'Deine Antworten',
+  reflectionTitle: 'Deine Gedanken zur Woche',
+  notAnswered: 'Nicht beantwortet',
+  otherLabel: 'Eigene Idee',
+  future: 'Diese Woche hat noch nicht angefangen. Zurückschauen kannst du ab dem Montag dieser Woche.',
+} as const;
+
+export const PLANNING_IDEAS_UI_TEXTS = {
+  lead: 'Das wolltest du diese Woche anders machen:',
+  close: 'Schließen',
+} as const;
+
+export const INSIGHT_UI_TEXTS = {
+  tile: 'Was du über dein Lernen herausfindest',
+  mineTitle: 'Deine Entdeckungen',
+  editLabel: 'Entdeckung ändern',
+  cancel: 'Abbrechen',
+  save: 'Speichern',
+  askDelete: 'Wirklich löschen?',
+  deleteYes: 'Ja, löschen',
+  deleteNo: 'Nein',
+  close: 'Fertig',
+} as const;
+
+export const INSIGHT_STATUS_LABELS = {
+  vorgeschlagen: 'Vorschlag',
+  bestaetigt: 'Bestätigt',
+  geaendert: 'Mit deinen Worten',
+} as const;
+
+export const DEVELOPMENT_UI_TEXTS = {
+  sheetTitle: 'Fragen von früher',
+  save: 'Speichern',
+  cancel: 'Abbrechen',
+  close: 'Fertig',
+} as const;
