@@ -1,0 +1,841 @@
+/* Tagesansicht „Heute“, offene Aufgaben und tägliche Selbstreflexion eigenwärts.
+   Setzt tokens.css und base.css voraus. Keine Verläufe, kaum Schatten, nur Token-Farben.
+   Fachfarbe über --subject-color (wie im Aufgabenbereich). Keine Warnfarbe. */
+
+/* ------------------------------------------------------------------ Kopf mit Tagwechsel */
+.daily-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.daily-head__greeting {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.daily-head__date {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--font-weight-extrabold);
+  line-height: var(--line-height-tight);
+}
+
+.daily-head__today {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px var(--space-3);
+  border: var(--line-width) solid var(--color-ink);
+  border-radius: 999px;
+  background: var(--color-butter);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-extrabold);
+  line-height: 1.4;
+}
+
+.daily-head__nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.daily-head__btn {
+  min-height: 56px;
+  min-width: 56px;
+  padding: 0 var(--space-3);
+  border: var(--line-width) solid var(--color-ink);
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-bold);
+}
+
+.daily-head__btn[aria-current='date'] {
+  background: var(--color-sage);
+  border-width: 2px;
+  font-weight: var(--font-weight-extrabold);
+}
+
+/* ------------------------------------------------------------------ Tagesliste */
+.daily-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.daily-timeline__row {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.daily-timeline__time {
+  padding-top: var(--space-3);
+  font-size: 17px;
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Symbol in einem Kreis, rein dekorativ (die Art steht daneben als Text) */
+.daily-kind {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border: var(--line-width) solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-paper);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.daily-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  border: var(--line-width) solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+.daily-item--schule { background: var(--color-sky); }
+.daily-item--fest { background: var(--color-lilac); }
+.daily-item--freizeit { background: var(--color-apricot); }
+.daily-item--persoenlich { background: var(--color-blossom); }
+.daily-item--aufgabe,
+.daily-item--lernen { background: var(--subject-color, var(--color-sky)); }
+
+.daily-item--nested {
+  min-height: 0;
+  padding: var(--space-2) var(--space-3);
+}
+
+.daily-item__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.daily-item__kind {
+  margin: 0;
+  font-size: 15px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.3;
+}
+
+.daily-item__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-extrabold);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.daily-item--nested .daily-item__title {
+  font-size: var(--text-base);
+}
+
+.daily-item__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.daily-item__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ------------------------------------------------------------------ Hort mit verschachtelten Aufgaben */
+.daily-hort {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 2px dashed color-mix(in srgb, var(--color-ink) 45%, transparent);
+  border-radius: var(--radius-lg);
+  background: var(--color-sage);
+}
+
+.daily-hort__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.daily-hort__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-extrabold);
+  overflow-wrap: anywhere;
+}
+
+.daily-hort__label {
+  padding: 0 var(--space-2);
+  border: var(--line-width) solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-paper);
+  font-size: 15px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.6;
+}
+
+.daily-hort__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 0 0 var(--space-6);
+  padding: 0 0 0 var(--space-3);
+  border-left: 3px solid color-mix(in srgb, var(--color-ink) 35%, transparent);
+  list-style: none;
+}
+
+.daily-hort__list > li {
+  min-width: 0;
+}
+
+/* ------------------------------------------------------------------ Aufgabenzeile mit Abhaken */
+.daily-task {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+  border: var(--line-width) solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--subject-color, var(--color-sky));
+  color: var(--color-ink);
+}
+
+/* Großer Abhak-Bereich links, mindestens 56 px */
+.daily-task__check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 56px;
+  min-height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+}
+
+.daily-task__body {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.daily-task__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-extrabold);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.daily-task__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-3);
+  margin: 2px 0 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.daily-task__kind {
+  font-weight: var(--font-weight-bold);
+}
+
+.daily-task__status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.daily-task__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.daily-task__btn {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0 var(--space-3);
+  border: var(--line-width) solid var(--color-ink);
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+/* Häkchen zeichnet sich nur nach dem Tippen, ≤ 250 ms (homework.css setzt Reduced-Motion um) */
+.daily-task .hw-check--on path {
+  animation-duration: 240ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .daily-task .hw-check--on path {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------ Offene Aufgaben */
+.daily-open-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.daily-open-panel__title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xl);
+}
+
+.daily-open-panel__subtitle {
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.daily-open-panel__hint {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.daily-open-panel__empty {
+  margin: 0;
+  padding: var(--space-6) var(--space-4);
+  border: var(--line-width) dashed var(--color-line);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-lg);
+  text-align: center;
+}
+
+.daily-open-panel__list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.daily-open-panel__optional {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+@media (min-width: 760px) {
+  .daily-open-panel__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.daily-open {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: var(--line-width) solid var(--color-line);
+  border-left: 10px solid var(--subject-color, var(--color-butter));
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+/* Freiwillige Aufgaben: ruhiger, gestrichelter Rahmen, ohne Flächenfarbe */
+.daily-open--quiet {
+  background: transparent;
+  border-style: dashed;
+  border-left-style: solid;
+}
+
+.daily-open__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.daily-open__subject {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.daily-open__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-extrabold);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.daily-open__kind,
+.daily-open__when,
+.daily-open__deadline {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.daily-open__kind {
+  font-weight: var(--font-weight-bold);
+}
+
+.daily-open__question {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-bold);
+}
+
+.daily-open__actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.daily-open__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 56px;
+  padding: var(--space-2) var(--space-3);
+  border: var(--line-width) solid var(--color-ink);
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 17px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ Tagesfortschritt */
+.daily-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.daily-progress .hw-progress {
+  font-size: var(--text-base);
+}
+
+.daily-progress__hint {
+  margin: var(--space-1) 0 0;
+  font-size: 15px;
+}
+
+/* ------------------------------------------------------------------ Angebot zur Reflexion */
+.daily-invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: var(--line-width) dashed var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+.daily-invite__text {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-bold);
+}
+
+.daily-invite__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.daily-invite__btn {
+  min-height: var(--touch-min);
+  min-width: var(--touch-min);
+  padding: 0 var(--space-4);
+  border: var(--line-width) solid var(--color-ink);
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-bold);
+}
+
+.daily-invite__btn--primary {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+/* ------------------------------------------------------------------ Kurze Reflexion */
+.daily-reflect {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.daily-reflect__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.daily-reflect__title {
+  margin: 0;
+  font-size: var(--text-2xl);
+}
+
+.daily-reflect__title:focus {
+  outline: none;
+}
+
+.daily-reflect__progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-bold);
+}
+
+.daily-reflect__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.daily-reflect__note {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.daily-reflect__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.daily-reflect__next {
+  margin-left: auto;
+}
+
+/* ------------------------------------------------------------------ Arbeitszeit (freiwillig) */
+.daily-work {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.daily-work__question {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.daily-work__optional {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-regular);
+}
+
+.daily-work__hint {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.daily-work__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.daily-work__step {
+  min-width: 64px;
+  min-height: 56px;
+  padding: 0 var(--space-3);
+  border: var(--line-width) solid var(--color-ink);
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.daily-work__value {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 150px;
+}
+
+.daily-work__input {
+  width: 110px;
+  min-height: 56px;
+  padding: 0 var(--space-2);
+  border: var(--line-width) solid var(--color-ink);
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: var(--text-2xl);
+  font-weight: var(--font-weight-extrabold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.daily-work__unit {
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.daily-work__unknown {
+  align-self: flex-start;
+  min-height: var(--touch-min);
+  padding: 0 var(--space-4);
+  border: 1.5px dashed var(--color-ink);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-ink);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-bold);
+}
+
+.daily-work__unknown[aria-pressed='true'] {
+  border: 2px solid var(--color-ink);
+  background: var(--color-sage);
+}
+
+/* ------------------------------------------------------------------ Rückblick-Zusammenfassung */
+.daily-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: var(--line-width) solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-paper);
+}
+
+.daily-summary__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.daily-summary__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.daily-summary__date {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-regular);
+}
+
+.daily-summary__edit {
+  min-height: var(--touch-min);
+  min-width: var(--touch-min);
+  padding: 0 var(--space-4);
+  border: var(--line-width) solid var(--color-ink);
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.daily-summary__empty {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.daily-summary__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.daily-summary__pair {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px dashed var(--color-line);
+}
+
+.daily-summary__pair:last-child {
+  border-bottom: 0;
+}
+
+.daily-summary__label {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.daily-summary__value {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------------ Bildschirm „Heute“ (Stufe 2) */
+.daily-screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding-bottom: var(--space-8);
+}
+
+.daily-screen > .daily-head {
+  margin-bottom: 0;
+}
+
+.daily-screen__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.daily-screen__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.daily-screen__note {
+  margin: 0;
+}
+
+.daily-screen__reflect-entry {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.daily-screen__summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Klassenarbeiten ohne Uhrzeit: Tageshinweis, keine Zeitspanne */
+.daily-exams {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.daily-exams__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+
+.daily-exams__time {
+  font-size: var(--text-sm);
+}
+
+/* Geplant / Gearbeitet: nur neutrale Zahlen */
+.daily-plan-actual {
+  padding: var(--space-2) var(--space-4);
+  border-left: var(--line-width) solid var(--color-line);
+}
+
+.daily-plan-actual__line {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+}
+
+.daily-plan-actual__note {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+}
+
+.daily-reflect-flow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.daily-reflect-flow__intro {
+  max-width: 720px;
+  width: 100%;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.daily-reflect-flow__later {
+  display: flex;
+  justify-content: center;
+}
+
+/* Rückgängig direkt im Hinweis */
+.toast__action {
+  pointer-events: auto;
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  border: var(--line-width) solid var(--color-ink);
+  border-radius: var(--radius-sm);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-weight: var(--font-weight-bold);
+}
+

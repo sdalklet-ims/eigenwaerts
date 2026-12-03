@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useUpdatePrompt } from './hooks/useUpdatePrompt';
 import { DatabaseProvider } from './hooks/DatabaseProvider';
 import { WeekPlanner } from './features/calendar/WeekPlanner';
+import { DailyScreen } from './features/daily/DailyScreen';
 import { ExamsScreen } from './features/exams/ExamsScreen';
 import { HomeworkScreen } from './features/homework/HomeworkScreen';
 import { StartupWeekCheck } from './features/homework/StartupWeekCheck';
@@ -9,7 +10,6 @@ import { AvatarView } from './features/onboarding/components';
 import { OnboardingFlow } from './features/onboarding/OnboardingFlow';
 import { ProfileScreen } from './features/profile/ProfileScreen';
 import { applyAccentColor } from './features/profile/state/accent';
-import { Greeting } from './features/profile/ui/Greeting';
 import { useProfile } from './features/profile/useProfile';
 
 type Tab = 'woche' | 'aufgaben' | 'arbeiten' | 'heute' | 'ich';
@@ -81,7 +81,6 @@ function AppShell() {
   // Aus dem Kalender zu einer Klassenarbeit springen (Tageshinweis/Zeitmarke antippen).
   const [focusExam, setFocusExam] = useState<string | null>(null);
   const { state } = useProfile();
-  const current = TABS.find((t) => t.id === tab)!;
   const p = state.profile;
   const hasPicture = Boolean(p?.avatarImage || p?.avatar);
 
@@ -100,16 +99,10 @@ function AppShell() {
           <HomeworkScreen />
         ) : tab === 'arbeiten' ? (
           <ExamsScreen focusExamId={focusExam} />
-        ) : tab === 'ich' ? (
-          <ProfileScreen />
+        ) : tab === 'heute' ? (
+          <DailyScreen />
         ) : (
-          <>
-            <Greeting kontext="heute" />
-            <h1 className="app__title">{current.icon} {current.label}</h1>
-            <p className="app__note">
-              Dieser Bereich wird in {current.phase} gebaut. Die technische Grundlage steht.
-            </p>
-          </>
+          <ProfileScreen />
         )}
       </main>
       <nav className="tabbar" aria-label="Hauptnavigation">

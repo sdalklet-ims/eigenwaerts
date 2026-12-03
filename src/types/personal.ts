@@ -120,6 +120,12 @@ export interface AppSettings extends BaseRecord {
   accentColor?: string | null;
   /** Zwischenstand des Onboardings (optional/additiv), null/fehlt = kein Entwurf. */
   onboardingDraft?: OnboardingDraft | null;
+  /**
+   * Phase 6 (optional/additiv): Tag, an dem das Kind das Angebot zur Tagesreflexion mit
+   * „Nicht jetzt“ zurueckgestellt hat. An diesem Tag wird es nicht erneut angeboten
+   * (manuell bleibt die Reflexion moeglich). fehlt/null = nie zurueckgestellt.
+   */
+  dailyReflectionDismissedOn?: IsoDate | null;
 }
 
 /** Schritte des Onboardings in fester Reihenfolge. */
