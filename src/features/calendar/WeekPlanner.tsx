@@ -40,6 +40,10 @@ import { CreateSheet } from './ui/CreateSheet';
 import { EntrySheet, type EntryPatch } from './ui/EntrySheet';
 import { isTaskKind } from './ui/entryKinds';
 import { ChoiceDialog, Sheet, type ChoiceSpec } from './ui/Sheet';
+import { REVIEW_UI_TEXTS, type PlanningIdeas } from '../weekbook/logic';
+import { hidePlanningIdeas, loadPlanningIdeas } from '../weekbook/services';
+import { PlanningIdeasNotice } from '../weekbook/ui/PlanningIdeasNotice';
+import { WeekReviewSheet } from '../weekbook/ui/WeekReviewSheet';
 
 const PX_PER_HOUR = 80;
 const TOAST_MS = 4500;
@@ -52,6 +56,7 @@ type SheetState =
   | { type: 'exam-package'; packageId: Id; eventId?: Id; intro?: string; displaced?: boolean }
   | { type: 'exam-add'; examId: Id; intro?: string }
   | { type: 'exam-info'; item: ExamCalendarItem }
+  | { type: 'week-review' }
   | null;
 
 const PANEL_PREF_KEY = 'eigenwaerts.nochEinzuplanen';
@@ -135,6 +140,25 @@ export function WeekPlanner({ onOpenExam }: WeekPlannerProps = {}) {
   const [panelOpen, setPanelOpen] = useState(readPanelPref);
   // Pakete, die hier gerade abgehakt wurden: nur deren Häkchen zeichnet sich.
   const [justDone, setJustDone] = useState<ReadonlySet<Id>>(() => new Set());
+
+  // Ideen aus der Wochenreflexion der Vorwoche (nur Erinnerung, nichts wird geplant).
+  const [ideas, setIdeas] = useState<PlanningIdeas | null>(null);
+  const [ideasVersion, setIdeasVersion] = useState(0);
+  const [closedIdeas, setClosedIdeas] = useState<ReadonlySet<string>>(() => new Set());
+  useEffect(() => {
+    let alive = true;
+    if (!weekId) {
+      setIdeas(null);
+      return;
+    }
+    loadPlanningIdeas(db, weekId)
+      .then((r) => alive && setIdeas(r))
+      .catch(() => alive && setIdeas(null));
+    return () => {
+      alive = false;
+    };
+  }, [db, weekId, ideasVersion]);
+  const shownIdeas = ideas && !closedIdeas.has(`${weekId}|${ideas.reflectionId}`) ? ideas : null;
 
   /** Paket zu einem Kalendereintrag (null = kein Paket-Eintrag). */
   const packageOfEntry = useCallback(
@@ -807,6 +831,15 @@ export function WeekPlanner({ onOpenExam }: WeekPlannerProps = {}) {
             ))}
           </div>
         )}
+        {shownIdeas && (
+          <PlanningIdeasNotice
+            ideas={shownIdeas}
+            onClose={() => setClosedIdeas((s) => new Set([...s, `${weekId}|${shownIdeas.reflectionId}`]))}
+            onHide={() => {
+              void hidePlanningIdeas(db, shownIdeas.fromWeekId).then(() => setIdeasVersion((v) => v + 1));
+            }}
+          />
+        )}
         <div className="planner__tools" role="toolbar" aria-label="Planen">
           <button
             type="button"
@@ -827,6 +860,9 @@ export function WeekPlanner({ onOpenExam }: WeekPlannerProps = {}) {
             onClick={() => void redo()}
           >
             <span aria-hidden="true">↷</span> Wiederholen
+          </button>
+          <button type="button" className="tool-btn" data-action="week-review" onClick={() => setSheet({ type: 'week-review' })}>
+            <span aria-hidden="true">📖</span> {REVIEW_UI_TEXTS.button}
           </button>
           <button type="button" className="tool-btn tool-btn--primary" data-action="new" onClick={openCreate}>
             <span aria-hidden="true">➕</span> Neuer Eintrag
@@ -1014,6 +1050,10 @@ export function WeekPlanner({ onOpenExam }: WeekPlannerProps = {}) {
             </button>
           </div>
         </Sheet>
+      )}
+
+      {sheet?.type === 'week-review' && weekId && (
+        <WeekReviewSheet weekId={weekId} onClose={() => setSheet(null)} onChanged={() => setIdeasVersion((v) => v + 1)} />
       )}
 
       {choice && <ChoiceDialog spec={choice.spec} onAnswer={answer} />}

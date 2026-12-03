@@ -1,0 +1,1292 @@
+/* Wochenbuch (Phase 7) eigenwärts.: Wochenrückblick, Wochenkarten, Wochendetails,
+   Entdeckungen und Früher/Heute. Setzt tokens.css und base.css voraus.
+   Keine Verläufe, kaum Schatten, nur Token-Farben. Fachfarbe über --wbk-color.
+   Nie Information nur durch Farbe: Symbol und Text stehen immer dabei. */
+
+/* ------------------------------------------------------------------ Grundbausteine */
+.wbk-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.wbk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  min-width: var(--touch-min);
+  padding: 0 var(--space-4);
+  border: var(--line-width) solid var(--color-ink);
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.2;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.wbk-btn--primary {
+  background: var(--color-sage);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.wbk-btn--quiet {
+  border-color: transparent;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.wbk-btn--danger {
+  background: var(--color-blossom);
+}
+
+.wbk-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.wbk-btn:focus-visible,
+.wbk-choice:focus-within,
+.wbk-smiley__opt:focus-within {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.wbk-check {
+  flex: 0 0 auto;
+  display: block;
+}
+
+.wbk-status {
+  flex: 0 0 auto;
+  display: block;
+  color: var(--color-ink);
+}
+
+.wbk-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1.5px dashed var(--color-line);
+  border-radius: var(--radius-md);
+}
+
+.wbk-empty__text {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: var(--line-height-base);
+}
+
+/* ------------------------------------------------------------------ Wochenrückblick */
+.wbk-sum {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.wbk-sum__title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-extrabold);
+  line-height: var(--line-height-tight);
+}
+
+.wbk-sum__empty {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.wbk-sum__lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.wbk-sum__line {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.wbk-sum__block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.wbk-sum__h {
+  margin: 0;
+  padding-bottom: var(--space-1);
+  border-bottom: 1.5px solid var(--color-line);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.wbk-sum__subjects,
+.wbk-sum__times,
+.wbk-sum__places {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wbk-sum__subject {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-min);
+  font-size: var(--text-base);
+}
+
+.wbk-sum__swatch {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--color-ink);
+  border-radius: 4px;
+  background: var(--wbk-color, var(--color-sky));
+}
+
+.wbk-sum__subject-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.wbk-sum__count {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+.wbk-sum__sub {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.wbk-sum__sublabel {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.wbk-sum__times li,
+.wbk-sum__places li {
+  font-size: var(--text-base);
+}
+
+.wbk-sum__times .wbk-sum__sublabel {
+  display: inline-block;
+  min-width: 9em;
+}
+
+/* Balken: eine Reihe je Tag, Zahl über dem Balken, Wochentag darunter. */
+.wbk-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wbk-bar {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.wbk-bar__value {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.wbk-bar__track {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 112px;
+  border-bottom: var(--line-width) solid var(--color-ink);
+}
+
+.wbk-bar__fill {
+  display: block;
+  width: 70%;
+  max-width: 28px;
+  height: var(--wbk-h, 0%);
+  min-height: 0;
+  border: var(--line-width) solid var(--color-ink);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  background: var(--color-sage);
+  transition: height var(--duration-fast) var(--ease-standard);
+}
+
+.wbk-bar__label {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* ------------------------------------------------------------------ Wochenkarte (Notizbuchseite) */
+.wbk-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-5) var(--space-4) var(--space-4) var(--space-6);
+  border: var(--line-width) solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+}
+
+/* Versetzte Seiten, leicht schief wie eingelegt. */
+.wbk-card:nth-child(odd) { transform: rotate(-0.3deg); }
+.wbk-card:nth-child(even) { transform: rotate(0.3deg); }
+
+/* Randlinie des Notizbuchs */
+.wbk-card::before {
+  content: '';
+  position: absolute;
+  top: var(--space-4);
+  bottom: var(--space-4);
+  left: var(--space-4);
+  width: 1px;
+  background: var(--color-line);
+}
+
+/* Washi-Tape-Ecke oben rechts */
+.wbk-card::after {
+  content: '';
+  position: absolute;
+  top: -10px;
+  right: var(--space-6);
+  width: 72px;
+  height: 22px;
+  background: color-mix(in srgb, var(--color-butter) 85%, transparent);
+  transform: rotate(4deg);
+}
+
+.wbk-card__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding-right: 80px;
+}
+
+.wbk-card__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-extrabold);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.wbk-card__badge {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 2px var(--space-2);
+  border: var(--line-width) solid var(--color-ink);
+  border-radius: 999px;
+  background: var(--color-lilac);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.wbk-card__lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.wbk-card__open {
+  align-self: flex-end;
+}
+
+/* Miniatur der Woche */
+.wbk-mini {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.wbk-mini__head,
+.wbk-mini__grid {
+  display: flex;
+}
+
+.wbk-mini__head span {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.wbk-mini__grid {
+  position: relative;
+  height: 200px;
+  border: var(--line-width) solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-paper);
+  overflow: hidden;
+}
+
+.wbk-mini__col {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.wbk-mini__col + .wbk-mini__col {
+  border-left: 1px dashed var(--color-line);
+}
+
+.wbk-mini__block {
+  position: absolute;
+  left: calc(var(--wbk-col, 0) * 100% / var(--wbk-cols, 5) + 3px);
+  width: calc(100% / var(--wbk-cols, 5) - 6px);
+  top: var(--wbk-top, 0%);
+  height: var(--wbk-h, 2%);
+  min-height: 6px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  border: 1.5px solid var(--color-ink);
+  border-radius: 4px;
+  background: var(--wbk-color, var(--color-sky));
+  color: var(--color-ink);
+  overflow: hidden;
+}
+
+/* Hort: gestrichelter Rahmen, kein Farbblock. */
+.wbk-mini__block--hort {
+  border: 2px dashed color-mix(in srgb, var(--color-ink) 55%, transparent);
+  background: var(--color-sage);
+}
+
+.wbk-mini__block .wbk-check {
+  margin-top: 2px;
+}
+
+.wbk-card__lines li {
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------------ Wochendetail */
+.wbk-book {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.wbk-book__title {
+  margin: 0;
+  padding-bottom: var(--space-2);
+  border-bottom: var(--line-width) solid var(--color-line);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.wbk-book__body {
+  min-width: 0;
+}
+
+.wbk-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wbk-tasks__empty {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.wbk-task {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-3);
+  border: var(--line-width) solid var(--color-line);
+  border-left: 8px solid var(--wbk-color, var(--color-sky));
+  border-radius: var(--radius-sm);
+  background: var(--color-paper);
+}
+
+.wbk-task__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.wbk-task__title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.wbk-task--geschafft .wbk-task__title {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+
+.wbk-task__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.wbk-task__status {
+  flex: 0 0 auto;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.wbk-answers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.wbk-answers__pair {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px dashed var(--color-line);
+}
+
+.wbk-answers__pair:last-child {
+  border-bottom: 0;
+}
+
+.wbk-answers__question {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-bold);
+}
+
+.wbk-answers__answer {
+  margin: 0;
+  font-size: var(--text-base);
+  overflow-wrap: anywhere;
+}
+
+.wbk-answers__answer--open {
+  font-style: italic;
+  color: color-mix(in srgb, var(--color-ink) 75%, transparent);
+}
+
+/* Entdeckungen */
+.wbk-insight-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  align-self: flex-start;
+  margin: 0;
+  padding: 2px var(--space-2);
+  border: var(--line-width) solid var(--color-ink);
+  border-radius: 999px;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.4;
+}
+
+.wbk-insight-tag--vorgeschlagen { background: var(--color-butter); }
+.wbk-insight-tag--bestaetigt { background: var(--color-sage); }
+.wbk-insight-tag--geaendert { background: var(--color-lilac); }
+
+.wbk-insight-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wbk-insight-list__row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+  border-bottom: 1px dashed var(--color-line);
+}
+
+.wbk-insight-list__text {
+  font-size: var(--text-base);
+  overflow-wrap: anywhere;
+}
+
+.wbk-insight {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: var(--line-width) solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+}
+
+.wbk-insight__text {
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.wbk-insight__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.wbk-insight__ask {
+  margin: 0;
+  flex-basis: 100%;
+  font-weight: var(--font-weight-bold);
+}
+
+.wbk-insight__edit,
+.wbk-own {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.wbk-insight__edit-label,
+.wbk-own__label {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-bold);
+}
+
+.wbk-insight__textarea {
+  width: 100%;
+  min-height: 96px;
+  padding: var(--space-2) var(--space-3);
+  border: var(--line-width) solid var(--color-ink);
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: inherit;
+  font-size: var(--text-base);
+  line-height: var(--line-height-base);
+  resize: vertical;
+}
+
+/* ------------------------------------------------------------------ Reflexion */
+.wbk-reflect {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.wbk-reflect__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.wbk-reflect__title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-extrabold);
+  line-height: var(--line-height-tight);
+}
+
+.wbk-reflect__title:focus {
+  outline: none;
+}
+
+.wbk-reflect__progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.wbk-reflect__dots {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
+.wbk-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: var(--line-width) solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-paper);
+}
+
+.wbk-dot--done { background: var(--color-sage); }
+.wbk-dot--current { background: var(--color-ink); }
+
+.wbk-reflect__body {
+  min-width: 0;
+}
+
+.wbk-reflect__note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: color-mix(in srgb, var(--color-ink) 80%, transparent);
+}
+
+.wbk-reflect__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.wbk-reflect__next {
+  margin-left: auto;
+}
+
+/* Smileys */
+.wbk-smiley {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.wbk-smiley__question,
+.wbk-choices__question {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-extrabold);
+  line-height: var(--line-height-tight);
+}
+
+.wbk-smiley__hint,
+.wbk-choices__hint {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.wbk-smiley__row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.wbk-smiley__opt {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 120px;
+  padding: var(--space-3) var(--space-2);
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+  cursor: pointer;
+  touch-action: manipulation;
+  text-align: center;
+}
+
+.wbk-smiley__opt--selected {
+  border: 3px solid var(--color-ink);
+  background: var(--color-sage);
+}
+
+.wbk-smiley__opt--selected .wbk-check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.wbk-smiley__face {
+  font-size: 40px;
+  line-height: 1;
+}
+
+.wbk-smiley__label {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+/* Mehrfachauswahl */
+.wbk-choices {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.wbk-choices__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.wbk-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+  font-size: var(--text-base);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.wbk-choice--checked {
+  border-color: var(--color-ink);
+  background: var(--color-sage);
+}
+
+.wbk-choice--unknown {
+  margin-top: var(--space-3);
+  border-style: dashed;
+}
+
+.wbk-choice__box {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--color-ink);
+  border-radius: 8px;
+  background: var(--color-paper);
+}
+
+.wbk-choice__symbol {
+  flex: 0 0 auto;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.wbk-choice__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: var(--font-weight-semibold);
+}
+
+.wbk-choices__other {
+  width: 100%;
+  min-height: var(--touch-min);
+  margin-top: calc(var(--space-2) * -1);
+  padding: var(--space-2) var(--space-3);
+  border: var(--line-width) solid var(--color-ink);
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: inherit;
+  font-size: var(--text-base);
+}
+
+/* ------------------------------------------------------------------ Früher / Heute */
+.wbk-cmp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.wbk-cmp__title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.wbk-cmp__dim {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px dashed var(--color-line);
+}
+
+.wbk-cmp__label {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.wbk-cmp__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.wbk-cmp__cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3);
+  border: var(--line-width) solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+}
+
+.wbk-cmp__when {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.wbk-cmp__value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.wbk-cmp__face {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.wbk-cmp__open {
+  font-style: italic;
+  color: color-mix(in srgb, var(--color-ink) 75%, transparent);
+}
+
+.wbk-cmp__note {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+/* Einladung zur erneuten Einschätzung */
+.wbk-invite {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--line-width) dashed var(--color-ink);
+  border-radius: var(--radius-md);
+  background: var(--color-lilac);
+}
+
+.wbk-invite__question {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.35;
+}
+
+.wbk-invite__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ------------------------------------------------------------------ Bewegung */
+@media (prefers-reduced-motion: reduce) {
+  .wbk-bar__fill,
+  .wbk-btn,
+  .wbk-choice,
+  .wbk-smiley__opt {
+    transition: none;
+  }
+  .wbk-card:nth-child(odd),
+  .wbk-card:nth-child(even) {
+    transform: none;
+  }
+}
+
+/* ================================================================== Oberflächen (Phase 7, Stufe 2) */
+.wbk-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.wbk-quiet {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: var(--line-height-base);
+}
+
+.wbk-sublabel {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.wbk-notice {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-sage);
+  font-weight: var(--font-weight-bold);
+}
+
+.wbk-lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0 0 0 var(--space-5);
+  font-size: var(--text-base);
+  line-height: 1.4;
+}
+
+.wbk-lines li {
+  overflow-wrap: anywhere;
+}
+
+.wbk-sum__note {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+}
+
+.wbk-back {
+  align-self: flex-start;
+  padding-left: 0;
+}
+
+/* Liste der Wochenbuch-Seiten */
+.wbk-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-6);
+  padding-top: var(--space-3);
+}
+
+.wbk-card__note {
+  align-self: flex-start;
+  margin: 0;
+  padding: 2px var(--space-2);
+  border: var(--line-width) dashed var(--color-ink);
+  border-radius: 999px;
+  background: var(--color-sky);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.wbk-card .wbk-mini__grid {
+  height: 140px;
+}
+
+/* Wochendetail */
+.wbk-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.wbk-detail__title {
+  margin: 0;
+  outline: none;
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-extrabold);
+  line-height: var(--line-height-tight);
+}
+
+.wbk-detail__mini .wbk-mini__grid {
+  height: 220px;
+}
+
+.wbk-detail__summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.wbk-task__notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  font-style: italic;
+}
+
+.wbk-task__packages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wbk-pkg {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  border-top: 1px dashed var(--color-line);
+  font-size: var(--text-sm);
+}
+
+.wbk-pkg__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wbk-pkg__title {
+  font-weight: var(--font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.wbk-pkg__status {
+  flex: 0 0 auto;
+  font-weight: var(--font-weight-bold);
+}
+
+.wbk-exams {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wbk-exam {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: var(--line-width) solid var(--color-line);
+  border-left: 8px solid var(--color-butter);
+  border-radius: var(--radius-sm);
+}
+
+.wbk-exam__title,
+.wbk-exam__topics,
+.wbk-exam__reflection {
+  margin: 0;
+}
+
+.wbk-exam__title {
+  font-weight: var(--font-weight-bold);
+}
+
+.wbk-exam__topics,
+.wbk-exam__reflection {
+  font-size: var(--text-sm);
+}
+
+.wbk-day-reflection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-bottom: 1px dashed var(--color-line);
+}
+
+.wbk-day-reflection:last-child {
+  border-bottom: 0;
+}
+
+.wbk-day-reflection__day {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.wbk-book__body > .wbk-btn {
+  margin-top: var(--space-3);
+}
+
+/* Rückblick-Panel und Reflexion */
+.wbk-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.wbk-week-label {
+  font-weight: var(--font-weight-bold);
+}
+
+.wbk-flow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.wbk-flow__message {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-butter);
+}
+
+.wbk-flow__later {
+  align-self: flex-start;
+}
+
+/* Ideen der Vorwoche im Wochenkalender */
+.wbk-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: var(--line-width) dashed var(--color-ink);
+  border-radius: var(--radius-md);
+  background: var(--color-butter);
+}
+
+.wbk-ideas__body {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.wbk-ideas__lead {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+}
+
+.wbk-ideas__list {
+  margin: var(--space-1) 0;
+  padding-left: var(--space-6);
+}
+
+.wbk-ideas__hint {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.wbk-ideas__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Entdeckungen */
+.wbk-insights__suggestion,
+.wbk-insights__mine {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Entwicklung */
+.wbk-dev {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-2);
+}
+
+.wbk-dev__title {
+  margin: 0;
+  padding-bottom: var(--space-2);
+  border-bottom: var(--line-width) solid var(--color-line);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-extrabold);
+}
+
+.wbk-dev__subtitle {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+}
+
+.wbk-invite__hint {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.wbk-invite__actions .wbk-btn {
+  min-width: 120px;
+}
+
+/* Kurze Pakete und Arbeiten in der Miniatur sichtbar halten (rein dekorativ). */
+.wbk-mini__block--aufgabe,
+.wbk-mini__block--lernen,
+.wbk-mini__block--pruefung {
+  z-index: 1;
+  min-height: 14px;
+}
+
+.wbk-mini__block--aufgabe .wbk-check,
+.wbk-mini__block--lernen .wbk-check {
+  margin-top: 0;
+}
+
+.wbk-task:has(.wbk-task__packages) {
+  align-items: flex-start;
+}
+
+.wbk-task:has(.wbk-task__packages) > .wbk-status {
+  margin-top: 2px;
+}
+
+.wbk-dev .wbk-cmp__title {
+  font-size: var(--text-lg);
+}

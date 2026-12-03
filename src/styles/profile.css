@@ -280,10 +280,6 @@
   font-size: var(--text-sm);
 }
 
-.me-tile--later {
-  border-style: dashed;
-}
-
 /* Sheets unter „Ich“ */
 .me-pair {
   display: grid;

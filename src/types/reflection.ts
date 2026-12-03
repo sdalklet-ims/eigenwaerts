@@ -114,8 +114,34 @@ export type ExamNextTimeOption =
 
 export interface WeeklyReflection extends BaseRecord {
   weekId: WeekId;
+  /** Aelteres Feld; Phase 7 schreibt satisfaction (mood bleibt Rueckfall). */
   mood: Rating | null;
   proudOf: string | null;
   wasHard: string | null;
   nextWeekIdea: string | null;
+  // --- Phase 7, additiv und optional (fehlen bei aelteren Daten; null/leer = nicht angegeben) ---
+  /** „Wie zufrieden bist du mit deinem Wochenplan?“ (😕 1, 😐 3, 😊 5) */
+  satisfaction?: Rating | null;
+  /** „Hattest du genug Zeit zum Spielen und Ausruhen?“ (😕 1, 😐 3, 😊 5) */
+  freeTime?: Rating | null;
+  /** „Wie hat das Aufteilen deiner Aufgaben funktioniert?“ (😕 1, 😐 3, 😊 5) */
+  splitting?: Rating | null;
+  /** „Was möchtest du nächste Woche anders machen?“ (Mehrfachauswahl; genauso/weiss-nicht nur allein) */
+  nextWeekOptions?: WeeklyNextWeekOption[];
+  /** Eigene Antwort zu „nächste Woche“ (freiwillig). */
+  nextWeekOwn?: string | null;
+  /**
+   * Ideen fuer naechste Woche bei der naechsten Wochenplanung wieder zeigen?
+   * fehlt/null = ja (Standard); false = das Kind moechte sie nicht wieder sehen.
+   */
+  showInPlanning?: boolean | null;
 }
+
+export type WeeklyNextWeekOption =
+  | 'besser-verteilen'
+  | 'mehr-im-hort'
+  | 'mehr-zeit-einplanen'
+  | 'kleinere-pakete'
+  | 'mehr-freie-zeit'
+  | 'genauso'
+  | 'weiss-nicht';
