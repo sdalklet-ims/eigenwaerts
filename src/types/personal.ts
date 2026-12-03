@@ -126,6 +126,26 @@ export interface AppSettings extends BaseRecord {
    * (manuell bleibt die Reflexion moeglich). fehlt/null = nie zurueckgestellt.
    */
   dailyReflectionDismissedOn?: IsoDate | null;
+  /**
+   * Phase 7 (optional/additiv): Merkzettel je Entdeckungs-Regel, damit Vorschlaege nur
+   * gelegentlich kommen und eine abgelehnte oder geloeschte Regel nicht sofort erneut
+   * vorgeschlagen wird. Enthaelt nur Regel-ID und Zeitpunkte, keinen Text.
+   */
+  insightRuleMemos?: InsightRuleMemo[];
+  /**
+   * Phase 7 (optional/additiv): Tag, an dem das Kind die erneuten Lernprofil-Fragen mit
+   * „Später“ zurueckgestellt hat. fehlt/null = nie zurueckgestellt.
+   */
+  learningCheckInPostponedOn?: IsoDate | null;
+}
+
+/** Merkzettel einer Entdeckungs-Regel (siehe AppSettings.insightRuleMemos). */
+export interface InsightRuleMemo {
+  ruleId: string;
+  /** Zeitpunkt des letzten Vorschlags dieser Regel. */
+  lastSuggestedAt: IsoDateTime;
+  /** Zeitpunkt, an dem das Kind den Vorschlag abgelehnt oder die Entdeckung geloescht hat. */
+  closedAt: IsoDateTime | null;
 }
 
 /** Schritte des Onboardings in fester Reihenfolge. */
