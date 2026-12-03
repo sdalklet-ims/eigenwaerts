@@ -188,6 +188,9 @@ test('Tag anzeigen: Zeitleiste mit Hort, Arbeiten ohne erfundene Uhrzeit, Tagwec
   // Hort mit eingerückter Aufgabe, Status als Symbol + Text
   const hort = page.locator('[data-kind="hort"] .daily-hort');
   await hort.waitFor();
+  // Phase 8: Ein Hort namens „Hort“ zeigt das Wort nur einmal
+  assert.equal((await hort.locator('.daily-hort__head').innerText()).match(/Hort/g)?.length, 1, '„Hort“ steht nur einmal');
+  assert.equal(await hort.getAttribute('aria-label'), 'Hort');
   const task = hort.locator(`[data-day-item="${key(MA)}"] .daily-task`);
   assert.match(await task.innerText(), /Mathematik S\. 24–27/);
   assert.match(await task.locator('.daily-task__status').innerText(), /offen/);

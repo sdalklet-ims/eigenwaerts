@@ -25,8 +25,14 @@ const T = '2026-11-01T10:00:00.000Z';
  * an und laedt neu – wie bei jemandem, der die Kennenlernreise schon hinter sich hat;
  * 'show' laesst die Kennenlernreise stehen (Tests der Kennenlernreise selbst).
  * `clock`: 'fixed' (Standard, Uhr steht) oder 'running' (Uhr laeuft ab TODAY weiter).
+ * `reducedMotion`: 'no-preference' (Standard) oder 'reduce'; `onContext(context)` laeuft vor dem ersten Laden.
  */
-export async function newTouchPage(browser, baseUrl, viewport, { data = null, onboarding = 'done', clock = 'fixed', acceptDownloads = false } = {}) {
+export async function newTouchPage(
+  browser,
+  baseUrl,
+  viewport,
+  { data = null, onboarding = 'done', clock = 'fixed', acceptDownloads = false, reducedMotion = 'no-preference', onContext = null } = {},
+) {
   const context = await browser.newContext({
     viewport,
     hasTouch: true,
@@ -36,7 +42,10 @@ export async function newTouchPage(browser, baseUrl, viewport, { data = null, on
     timezoneId: 'Europe/Berlin',
     serviceWorkers: 'block',
     acceptDownloads,
+    reducedMotion,
   });
+  // Optional (Phase 8): z.B. Netzwerk-Mitschnitt schon vor dem ersten Laden anhängen.
+  if (onContext) await onContext(context);
   if (clock === 'running') await context.clock.install({ time: TODAY });
   else await context.clock.setFixedTime(TODAY);
   await routeData(context, data);

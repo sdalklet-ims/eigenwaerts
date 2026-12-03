@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { UPDATE_TEXTS } from './hooks/updateGate';
 import { useUpdatePrompt } from './hooks/useUpdatePrompt';
 import { DatabaseProvider } from './hooks/DatabaseProvider';
 import { WeekPlanner } from './features/calendar/WeekPlanner';
@@ -26,12 +27,17 @@ const TABS: { id: Tab; label: string; icon: string; phase: string }[] = [
 export function App() {
   const { updateReady, applyUpdate, dismiss } = useUpdatePrompt();
   return (
-    <div className="app">
+    <div className="app" data-build={__APP_BUILD__}>
       {updateReady && (
-        <div className="update-banner" role="status">
-          <span>Es gibt eine neue Version von eigenwärts.</span>
-          <button type="button" onClick={applyUpdate}>Jetzt aktualisieren</button>
-          <button type="button" onClick={dismiss}>Später</button>
+        <div className="update-banner" role="status" data-update-banner>
+          <span aria-hidden="true">✨</span>
+          <span className="update-banner__text">{UPDATE_TEXTS.message}</span>
+          <button type="button" data-action="update-now" onClick={applyUpdate}>
+            {UPDATE_TEXTS.now}
+          </button>
+          <button type="button" data-action="update-later" onClick={dismiss}>
+            {UPDATE_TEXTS.later}
+          </button>
         </div>
       )}
       <DatabaseProvider>

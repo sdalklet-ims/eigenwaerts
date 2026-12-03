@@ -21,6 +21,11 @@ const KIND_LABEL: Readonly<Record<DayItemKind, string>> = {
   pruefung: 'Prüfung',
 };
 
+/** Gleiches Wort (ohne Groß-/Kleinschreibung und Leerzeichen am Rand)? */
+export function isSameLabel(a: string | null | undefined, b: string): boolean {
+  return (a ?? '').trim().toLocaleLowerCase('de') === b.trim().toLocaleLowerCase('de');
+}
+
 /** Standardsymbol je Art, wenn kein eigenes Symbol gesetzt ist. Rein dekorativ. */
 const KIND_SYMBOL: Readonly<Record<DayItemKind, string>> = {
   schule: '🏫',
@@ -105,15 +110,17 @@ function DayItemCard({ item, handlers, nested = false }: { item: DayItemView; ha
   }
 
   if (kind === 'hort') {
+    // Heißt der Hort-Eintrag selbst „Hort“, steht das Wort nur einmal da (Phase 8).
+    const ownTitle = isSameLabel(item.title, KIND_LABEL.hort) ? null : item.title;
     return (
-      <section className="daily-hort" aria-label={`Hort: ${item.title}`}>
+      <section className="daily-hort" aria-label={ownTitle ? `${KIND_LABEL.hort}: ${ownTitle}` : KIND_LABEL.hort}>
         <header className="daily-hort__head">
           <span className="daily-kind" aria-hidden="true">
             <span>{item.symbol ?? KIND_SYMBOL.hort}</span>
           </span>
           <span className="daily-hort__title">
             <span className="daily-hort__label">{KIND_LABEL.hort}</span>
-            {item.title}
+            {ownTitle}
           </span>
         </header>
         {item.nested && item.nested.length > 0 ? (

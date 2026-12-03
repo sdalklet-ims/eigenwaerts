@@ -103,7 +103,7 @@ const MA = 'paket:2026-KW48:2026-KW48-MA-01';
 const DE = 'paket:2026-KW48:2026-KW48-DE-01';
 
 /** Eine vergangene Woche (KW 48), eine Woche davor (KW 47) und ein Tagesrückblick in KW 49. */
-const PAST = {
+export const PAST = {
   subjects: [
     { ...base('fach:mathe'), name: 'Mathe', shortName: 'Ma', color: '--color-sky', icon: null, importNames: ['Mathematik'], archived: false },
     { ...base('fach:deutsch'), name: 'Deutsch', shortName: 'De', color: '--color-blossom', icon: null, importNames: ['Deutsch'], archived: false },
@@ -178,7 +178,7 @@ const PAST = {
 };
 
 /** Ein Lernprofil vom Kennenlernen, lange genug her für eine Wiederholung. */
-const SNAPSHOT = {
+export const SNAPSHOT = {
   learningProfiles: [
     {
       ...base('lernprofil:kennenlernen'),

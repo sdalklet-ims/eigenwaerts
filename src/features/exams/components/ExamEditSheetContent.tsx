@@ -10,16 +10,24 @@ export interface ExamEditSheetContentProps {
   onChange: (next: ExamEditValues) => void;
   /**
    * Importierte Arbeit aus dem Wochenplan: Das Kind ergänzt nur. Datum, Titel und Fach bleiben
-   * gesperrt, Themen können nur hinzugefügt werden, Uhrzeit ist frei ergänzbar.
+   * gesperrt, Themen aus dem Plan bleiben, eigene Themen lassen sich ergänzen und wieder
+   * entfernen (siehe planTopics), Uhrzeit ist frei ergänzbar.
    */
   imported?: boolean;
+  /**
+   * Phase 8: Themen aus dem Wochenplan (nur bei importierten Arbeiten). Diese bleiben fest;
+   * selbst ergänzte Themen lassen sich wieder entfernen.
+   */
+  planTopics?: readonly string[];
 }
 
 /**
  * Formularinhalt zum Ergänzen oder Ändern einer Klassenarbeit (ohne Dialog-Hülle).
  * Der Dialog liefert der Aufrufer; Speichern und Abbrechen auch.
  */
-export function ExamEditSheetContent({ values, onChange, imported = false }: ExamEditSheetContentProps) {
+export function ExamEditSheetContent({ values, onChange, imported = false, planTopics = [] }: ExamEditSheetContentProps) {
+  const planKeys = new Set(planTopics.map((t) => t.trim().toLocaleLowerCase('de')));
+  const removable = (topic: string) => !imported || !planKeys.has(topic.trim().toLocaleLowerCase('de'));
   const dateId = useId();
   const timeId = useId();
   const unknownId = useId();
@@ -118,7 +126,7 @@ export function ExamEditSheetContent({ values, onChange, imported = false }: Exa
               <li key={topic} className="onb-chip onb-chip--custom exam-edit__topic">
                 <OnbCheck size={22} />
                 <span className="onb-chip__text">{topic}</span>
-                {imported ? null : (
+                {!removable(topic) ? null : (
                   <button
                     type="button"
                     className="onb-chip__remove"

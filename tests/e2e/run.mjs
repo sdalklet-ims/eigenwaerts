@@ -1,6 +1,6 @@
 // Startet die gebaute App mit `vite preview` und fuehrt die Browser-Tests aus.
 // Aufruf: npm run test:e2e   (baut vorher mit npm run build)
-// Nur ein Teil: E2E_ONLY=calendar|homework|profile|exams|daily|weekbook (E2E_GREP=<Muster> fuer einzelne Arbeiten-Tests);
+// Nur ein Teil: E2E_ONLY=calendar|homework|profile|exams|daily|weekbook|a11y|pwa (E2E_GREP=<Muster> fuer einzelne Arbeiten-Tests);
 // Screenshots: E2E_SHOTS=<Ordner>
 // Nur lokal: Playwright wird global erwartet (require('playwright')), nur Chromium.
 // Bewusst NICHT Teil der GitHub-Action (dort sind keine Browser garantiert).
@@ -76,6 +76,15 @@ try {
   if (!only || only === 'weekbook') {
     const { runWeekbookTests } = await import('./weekbook.e2e.mjs');
     failed += await runWeekbookTests(BASE_URL);
+  }
+  if (!only || only === 'a11y') {
+    const { runA11yTests } = await import('./a11y.e2e.mjs');
+    failed += await runA11yTests(BASE_URL);
+  }
+  if (!only || only === 'pwa') {
+    // Eigene Server mit echtem Service Worker (alter und neuer Build), siehe pwa.e2e.mjs
+    const { runPwaTests } = await import('./pwa.e2e.mjs');
+    failed += await runPwaTests();
   }
 } catch (error) {
   console.error(error);

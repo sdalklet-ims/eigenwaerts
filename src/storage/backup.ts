@@ -13,6 +13,7 @@ import {
 } from '../types';
 import { getAjv, parseJson, translateAjvErrors, type ValidationIssue } from '../utils/validation';
 import type { EigenwaertsDatabase } from './db';
+import { checkBackupRecordFields } from './backupFields';
 import { latestVersion } from './migrations';
 import { STORE_ENTITY, STORE_NAMES, type StoreName } from './schema';
 
@@ -201,6 +202,9 @@ export function validateBackup(input: unknown): { ok: true; backup: BackupFile }
           errors.push({ path: `${path}.${field}`, message: `${name}, Eintrag ${i + 1}: Pflichtangabe „${field}“ fehlt.` });
         }
       }
+      // Phase 8: Typen, erlaubte Werte und Laengen der Zusatzfelder (Reflexionen, Entdeckungen,
+      // Einstellungen). Fehlende Felder (aeltere Sicherungen) sind erlaubt.
+      errors.push(...checkBackupRecordFields(name, record, i));
     });
   }
   return errors.length ? { ok: false, errors } : { ok: true, backup };

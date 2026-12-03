@@ -32,29 +32,38 @@ export function WeekbookSheet({ onClose }: { onClose: () => void }) {
   const [days, setDays] = useState<ReadonlyMap<WeekId, MiniDay[]>>(new Map());
   const [weeks, setWeeks] = useState<ReadonlyMap<WeekId, WeekbookWeek | null>>(new Map());
   const [view, setView] = useState<View>({ type: 'list' });
-  const [version, setVersion] = useState(0);
+  // Neu laden der Liste; `weekId` = diese Woche wurde gerade angesehen/geändert und wird frisch geladen.
+  const [reload, setReload] = useState<{ n: number; weekId: WeekId | null }>({ n: 0, weekId: null });
   const topRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLHeadingElement>(null);
+  const weeksRef = useRef(weeks);
+  weeksRef.current = weeks;
 
-  const loadList = useCallback(async () => {
-    try {
-      const summaries = await listWeekbook(db);
-      setList(summaries);
-      setFailed(false);
-      // Miniaturen nach und nach (eine Woche nach der anderen), die Liste steht sofort.
-      for (const s of summaries) {
-        const week = await loadWeekbookWeek(db, s.weekId);
-        setWeeks((m) => new Map(m).set(s.weekId, week));
-        if (week) setDays((m) => new Map(m).set(s.weekId, week.days));
+  const loadList = useCallback(
+    async (refresh: WeekId | null) => {
+      try {
+        const summaries = await listWeekbook(db);
+        setList(summaries);
+        setFailed(false);
+        // Miniaturen nach und nach (eine Woche nach der anderen), die Liste steht sofort.
+        // Phase 8: schon geladene Wochen werden beim Zurückkehren nicht erneut gelesen –
+        // nur die zuletzt geöffnete Woche (dort kann sich der Rückblick geändert haben).
+        for (const s of summaries) {
+          if (s.weekId !== refresh && weeksRef.current.get(s.weekId)) continue;
+          const week = await loadWeekbookWeek(db, s.weekId);
+          setWeeks((m) => new Map(m).set(s.weekId, week));
+          if (week) setDays((m) => new Map(m).set(s.weekId, week.days));
+        }
+      } catch {
+        setFailed(true);
       }
-    } catch {
-      setFailed(true);
-    }
-  }, [db]);
+    },
+    [db],
+  );
 
   useEffect(() => {
-    void loadList();
-  }, [loadList, version]);
+    void loadList(reload.weekId);
+  }, [loadList, reload]);
 
   const loadWeek = useCallback(
     async (weekId: WeekId) => {
@@ -91,7 +100,7 @@ export function WeekbookSheet({ onClose }: { onClose: () => void }) {
           void loadWeek(view.weekId);
           setView({ type: 'week', weekId: view.weekId });
         } else {
-          setVersion((v) => v + 1);
+          setReload((r) => ({ n: r.n + 1, weekId: view.type === 'week' ? view.weekId : null }));
           setView({ type: 'list' });
         }
       }}
@@ -131,7 +140,7 @@ export function WeekbookSheet({ onClose }: { onClose: () => void }) {
       );
     }
     if (failed) {
-      return <WeekStateNotice variant="error" text={WEEKBOOK_UI_TEXTS.error} retryLabel={WEEKBOOK_UI_TEXTS.retry} onRetry={() => setVersion((v) => v + 1)} />;
+      return <WeekStateNotice variant="error" text={WEEKBOOK_UI_TEXTS.error} retryLabel={WEEKBOOK_UI_TEXTS.retry} onRetry={() => setReload((r) => ({ n: r.n + 1, weekId: null }))} />;
     }
     if (!list) return <p className="wbk-quiet">{WEEKBOOK_UI_TEXTS.loading}</p>;
     return (
@@ -153,7 +162,7 @@ export function WeekbookSheet({ onClose }: { onClose: () => void }) {
             ))}
           </div>
         )}
-        <DevelopmentSection title={WEEKBOOK_UI_TEXTS.development} version={version} />
+        <DevelopmentSection title={WEEKBOOK_UI_TEXTS.development} version={reload.n} />
       </>
     );
   };

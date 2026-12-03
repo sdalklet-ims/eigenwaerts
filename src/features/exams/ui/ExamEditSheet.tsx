@@ -120,7 +120,7 @@ export function ExamEditSheet({ exam, actions, ask, onDone, onClose }: ExamEditS
 
   return (
     <Sheet name="exam-edit" onClose={onClose} title={title}>
-      <ExamEditSheetContent values={values} onChange={setValues} imported={imported} />
+      <ExamEditSheetContent values={values} onChange={setValues} imported={imported} planTopics={imported ? exam?.topics : undefined} />
       {imported && exam?.time ? <p className="exam-field__hint">Die Uhrzeit steht im Wochenplan und bleibt so.</p> : null}
       {errors.length > 0 && (
         <ul className="exam-errors" role="alert" data-errors="">
